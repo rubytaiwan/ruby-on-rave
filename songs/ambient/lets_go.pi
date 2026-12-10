@@ -1,0 +1,195 @@
+use_bpm 124
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# progression
+prog = (ring chord(:d3, :add9), chord(:a2, :major),
+              chord(:b2, :m7), chord(:g2, :major7))
+
+# clock
+live_loop :clock do
+  sleep 3.9
+  i = tick
+  set :idx, i
+  set :chord, prog[i]
+  sleep 0.1
+end
+
+# [1] supersaw pad
+live_loop :pad, sync: :clock do
+  # stop
+  c = get(:chord) || prog[0]
+  with_fx :reverb, room: 0.8, mix: 0.5 do
+    synth :dsaw, notes: c + [c[0] + 12], attack: 0.5, sustain: 2.5, release: 1,
+      cutoff: 100, detune: 0.2, amp: 0.3
+  end
+  sleep 4
+end
+
+# [2] rising arp
+live_loop :arp, sync: :clock do
+  # stop
+  c = get(:chord) || prog[0]
+  notes = (c + c.map { |n| n + 12 }).sort.ring
+  with_fx :echo, phase: 0.375, decay: 2, mix: 0.3 do
+    16.times do |i|
+      play notes[i], synth: :pluck, release: 0.3,
+        amp: 0.25, pan: (i.even? ? -0.4 : 0.4)
+      sleep 0.25
+    end
+  end
+end
+
+# [3] offbeat hats
+live_loop :hats, sync: :clock do
+  # stop
+  4.times do
+    sleep 0.5
+    vj :hat, 0.6
+    sample :drum_cymbal_closed, amp: 0.6, rate: 1
+    sleep 0.5
+  end
+end
+
+# [4] kick
+live_loop :kick, sync: :clock do
+  # stop
+  4.times do
+    vj :kick
+    sample :bd_haus, cutoff: 95, amp: 1.5
+    sleep 1
+  end
+end
+
+# [5] snare roll
+live_loop :roll, sync: :clock do
+  stop
+  24.times do |i|
+    vj :snare, 0.3 + i * 0.05
+    sample :sn_dolf, amp: 0.15 + i * 0.05
+    sleep 0.5
+  end
+  16.times do |i|
+    vj :snare, 0.6 + i * 0.04
+    sample :sn_dolf, amp: 0.3 + i * 0.04, rate: 1 + i * 0.02
+    sleep 0.25
+  end
+end
+
+# [6] clap
+live_loop :clap, sync: :clock do
+  # stop
+  with_fx :reverb, room: 0.8, mix: 0.2 do
+    2.times do
+      sleep 1
+      vj :snare
+      sample :sn_dub, amp: 0.6, cutoff: 110
+      sample :drum_snare_soft, amp: 0.3, cutoff: 110
+      sleep 1
+    end
+  end
+end
+
+# [7] offbeat bass
+live_loop :bass, sync: :clock do
+  # stop
+  c = get(:chord) || prog[0]
+  root = c[0] - 12
+  4.times do
+    sleep 0.5
+    synth :tb303, note: root, release: 0.3, cutoff: 80, res: 0.3, amp: 0.7
+    sleep 0.5
+  end
+end
+
+# [8] lead hook
+# [note, beats], 4 beats per bar; :r = rest
+phrases = [
+  [[:fs5, 1.5], [:e5, 0.5], [:d5, 1],   [:a4, 0.5], [:cs5, 0.5]],              # D  -> E5
+  [[:e5, 1],   [:cs5, 0.5], [:a4, 1], [:r, 0.5], [:b4, 0.5], [:cs5, 0.5]],     # A  -> D5
+  [[:d5, 1.5], [:fs5, 0.5], [:e5, 0.5], [:d5, 0.5], [:b4, 0.5], [:d5, 0.5]],   # Bm -> F#5
+  [[:fs5, 1.5], [:d5, 0.5], [:b4, 1],   [:d5, 0.5], [:e5, 0.5]]                # G  -> F#5
+]
+
+live_loop :lead, sync: :clock do
+  stop
+  phrase = phrases[(get(:idx) || 0) % phrases.length]
+  with_fx :reverb, room: 0.6, mix: 0.3 do
+    with_fx :echo, phase: 0.75, decay: 3, mix: 0.25 do
+      phrase.each_with_index do |(n, r), j|
+        pickup = j >= phrase.length - 2
+        a = pickup ? 0.75 : 1.0
+        unless n == :r
+          # body: soft blade
+          synth :blade, note: n, attack: 0.02, sustain: r * 0.6, release: r * 0.5,
+            cutoff: 95, vibrato_depth: 0.08, amp: 0.9 * a
+          # attack layer: short pluck so each note speaks
+          synth :pluck, note: n, release: 0.3, amp: 0.6 * a
+        end
+        sleep r
+      end
+    end
+  end
+end
+
+# [9] verse lead
+verse = [
+  [[:r, 0.5], [:fs4, 0.25], [:a4, 0.25], [:d5, 0.75], [:cs5, 0.25], [:a4, 1], [:r, 1]],
+  [[:r, 0.25], [:e4, 0.25], [:a4, 0.5], [:cs5, 0.5], [:e5, 1], [:d5, 0.5], [:cs5, 0.5], [:r, 0.5]],
+  [[:d5, 1.5], [:b4, 0.5], [:a4, 0.25], [:fs4, 0.75], [:r, 1]],
+  [[:r, 0.5], [:g4, 0.5], [:b4, 0.5], [:d5, 0.5], [:e5, 0.75], [:d5, 0.25], [:b4, 1]],
+  [[:a4, 0.75], [:a4, 0.25], [:a4, 0.5], [:fs4, 0.5], [:e4, 0.5], [:d4, 1.5]],
+  [[:r, 1], [:cs5, 0.5], [:b4, 0.25], [:a4, 0.25], [:e4, 1], [:r, 1]],
+  [[:r, 0.5], [:b4, 0.5], [:d5, 0.5], [:e5, 0.5], [:d5, 0.75], [:b4, 0.25], [:a4, 1]],
+  [[:b4, 1.5], [:a4, 0.5], [:g4, 0.5], [:fs4, 0.5], [:a4, 1]]
+]
+
+live_loop :verse, sync: :clock do
+  # stop
+  phrase = verse[(get(:idx) || 0) % verse.length]
+  with_fx :reverb, room: 0.6, mix: 0.3 do
+    with_fx :echo, phase: 0.5, decay: 2, mix: 0.2 do
+      phrase.each_with_index do |(n, r), j|
+        unless n == :r
+          rest = phrase[j + 1] && phrase[j + 1][0] == :r ? phrase[j + 1][1] : 0
+          synth :prophet, note: n, attack: 0.01, sustain: r * 0.6,
+            release: r * 0.5 + rest + 0.5,
+            cutoff: 85, res: 0.1, amp: (r >= 0.75 ? 0.75 : 0.6)
+        end
+        sleep r
+      end
+    end
+  end
+end
+
+# [10] melody candy
+live_loop :candy, sync: :clock do
+  # stop
+  i = get(:idx) || 0
+  c = (get(:chord) || prog[0]).to_a.map { |n| n + 24 }
+  sparkle = (c + [c[0] + 12]).take(4)
+  sparkle = sparkle.reverse if i.odd?
+  with_fx :reverb, room: 0.9, mix: 0.5 do
+    with_fx :echo, phase: 0.75, decay: 4, mix: 0.4 do
+      verse[i % verse.length].each do |n, r|
+        if n == :r && r >= 1
+          sparkle.each_with_index do |m, k|
+            synth :pretty_bell, note: m, release: 0.4,
+              amp: 0.1 + k * 0.03, pan: (k.even? ? -0.5 : 0.5)
+            sleep 0.25
+          end
+          sleep r - 1
+        elsif n == :r && r == 0.5
+          synth :pretty_bell, note: c.last + 12, release: 0.6, amp: 0.1,
+            pan: (i.even? ? 0.6 : -0.6)
+          sleep r
+        else
+          sleep r
+        end
+      end
+    end
+  end
+end

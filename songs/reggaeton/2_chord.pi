@@ -1,0 +1,71 @@
+use_bpm 95
+
+# [4] 808 bass
+live_loop :r_bass, sync: :r_bar_clock do
+  stop
+
+  use_synth :sine
+  notes = [:a1, :e1, :fs1, :d2]
+  n = notes[(get[:r_bar] || 0) % 4]
+  rhythm = [0.75, 0.75, 0.5]*2
+
+  with_fx :distortion, distort: 0.3, mix: 0.4 do
+    rhythm.each do |d|
+      play n,
+        attack: 0.01,
+        sustain: d * 0.6,
+        release: d * 0.4,
+        amp: 0.8
+      sleep d
+    end
+  end
+end
+
+# [5] guitar strum
+live_loop :r_guitar, sync: :r_bar_clock do
+  # stop
+
+  guitar_cutoff = 80
+  use_synth :pluck
+  chords = [
+    [:a3, :cs4, :e4],
+    [:gs3, :b3, :e4],
+    [:a3, :cs4, :fs4],
+    [:a3, :d4, :fs4]
+  ]
+  c = chords[(get[:r_bar] || 0) % 4]
+  rhythm = [0.75, 0.75, 0.5]*2
+
+  with_fx :reverb, room: 0.6, mix: 0.3 do
+    with_fx :lpf, cutoff: guitar_cutoff do
+      rhythm.each do |d|
+        in_thread do
+          c.each do |n|
+            play n, amp: 0.7, release: 0.6
+            sleep 0.02
+          end
+        end
+        sleep d
+      end
+    end
+  end
+end
+
+# [6] pad
+live_loop :r_pad, sync: :r_bar_clock do
+  # stop
+
+  use_synth :hollow
+  chords = [chord(:a3, :major), chord(:e3, :major), chord(:fs3, :minor), chord(:d3, :major)]
+  c = chords[(get[:r_bar] || 0) % 4]
+
+  with_fx :reverb, room: 0.9, mix: 0.5 do
+    play c,
+      attack: 0.5,
+      sustain: 2.8,
+      release: 0.7,
+      amp: 0.8
+
+    sleep 4
+  end
+end

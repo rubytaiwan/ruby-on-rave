@@ -1,0 +1,92 @@
+use_bpm 72
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :lp_bar_clock do
+  bar = tick(:lp_clock_bar)
+  puts "Lofi bar #{bar + 1}"
+  sleep 2
+  set :lp_bar, bar + 1
+  sleep 2
+end
+
+define :lp_bar do
+  get[:lp_bar] || 0
+end
+
+# swing + humanize
+SWING = 0.01
+
+define :lp_step_sleep do |i|
+  sleep(i.even? ? 0.25 + SWING : 0.25 - SWING)
+end
+
+define :lp_human do |amp|
+  amp * rrand(0.85, 1.0)
+end
+
+with_fx :hpf, cutoff: 75 do
+  with_fx :lpf, cutoff: 95 do
+    # [1] vinyl crackle
+    live_loop :lp_vinyl do
+      # stop
+      sample :vinyl_hiss, amp: 0.3
+      sleep sample_duration(:vinyl_hiss)
+    end
+  end
+end
+
+with_fx :compressor, threshold: 0.3, slope_above: 0.5 do
+  with_fx :lpf, cutoff: 95 do
+
+    # [2] kick
+    live_loop :lp_kick, sync: :lp_bar_clock do
+      # stop
+
+      "X.........X..X..".chars.each_with_index do |c, i|
+        if c == "X"
+          vj :kick
+          sample :bd_jazz, amp: lp_human(1)
+        end
+        lp_step_sleep i
+      end
+    end
+
+    with_fx :reverb, room: 0.4, damp: 0.7, mix: 0.2 do
+      # [3] snare
+      live_loop :lp_snare, sync: :lp_bar_clock do
+        # stop
+
+        16.times do |i|
+          if i == 4 or i == 12
+            vj :snare
+            sample :drum_snare_soft, amp: lp_human(0.55)
+          end
+          lp_step_sleep i
+        end
+      end
+    end
+
+    # [4] hi-hat
+    live_loop :lp_hat, sync: :lp_bar_clock do
+      # stop
+
+      16.times do |i|
+        if i.even?
+          vj :hat, 0.5 if i % 4 == 2
+          sample :drum_cymbal_closed, rate: 0.8, release: 0.05, pan: 0.2,
+            amp: lp_human(i % 4 == 0 ? 0.16 : 0.1)
+        end
+        lp_step_sleep i
+      end
+    end
+
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/lofi_pop/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/lofi_pop/3_lead.pi"

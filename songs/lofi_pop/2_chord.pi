@@ -1,0 +1,140 @@
+use_bpm 72
+
+# progression
+define :lp_chords do
+  [
+    [:c4, :e4, :g4, :b4],
+    [:c4, :e4, :f4, :a4],
+    [:b3, :e4, :f4, :a4],
+    [:b3, :d4, :e4, :g4]
+  ]
+end
+
+define :lp_shells do
+  [[:a2, :g3], [:d3, :c4], [:g2, :f3], [:c3, :b3]]
+end
+
+define :lp_roots do
+  [:a1, :d2, :g1, :c2]
+end
+
+# piano key
+define :lp_key do |n, vel, len|
+  synth :piano, note: n, vel: vel, hard: 0.15 + vel * 0.4, amp: 0.13,
+    sustain: len - 0.3, release: 0.6, stereo_width: 0.35
+end
+
+with_fx :reverb, room: 0.6, damp: 0.5, mix: 0.28 do
+  # [5] piano chords
+  live_loop :lp_piano, sync: :lp_bar_clock do
+    # stop
+
+    piano_cutoff = 105
+    lh_gap = 0.025
+    rh_wait = 0.01
+    roll = 0.15
+    loose = 0.01
+    bar = lp_bar
+    lh = lp_shells[bar % 4]
+    rh = lp_chords[bar % 4]
+
+    with_fx :lpf, cutoff: piano_cutoff do
+      lh_vel = 0.2
+      lp_key lh[0], lh_vel + rrand(0, 0.03), 3.8
+      time_warp lh_gap do
+        lp_key lh[1], lh_vel * 0.85 + rrand(0, 0.03), 3.7
+      end
+      rh.each_with_index do |n, i|
+        top = (i == rh.length - 1)
+        time_warp rh_wait + i * roll + rrand(0, loose) do
+          lp_key n, (top ? rrand(0.3, 0.34) : rrand(0.2, 0.25)), 3.6
+        end
+      end
+      sleep 1.5
+
+      hit_vel = rrand(0.15, 0.19)
+      hit_len = 1
+      lo, hi = rh.last(2)
+      time_warp rrand(0, loose) do
+        lp_key lo, hit_vel, hit_len
+      end
+      sleep 1
+      time_warp rrand(0, loose) do
+        lp_key hi, hit_vel, hit_len
+      end
+      sleep 0.5
+
+      lp_key note(lh[0]) + 12, rrand(0.13, 0.16), 0.9
+      sleep 1
+    end
+  end
+end
+
+# bass note
+define :lp_bass_note do |n, vel, len, cutoff|
+  synth :bass_foundation, note: n, amp: vel, attack: 0.01, decay: len * 0.6,
+    sustain_level: 0.5, sustain: len * 0.3, release: 0.2, cutoff: cutoff
+  synth :pluck, note: n, amp: vel * 0.7, coef: 0.6, pluck_decay: 8,
+    noise_amp: 0.2, release: len
+end
+
+with_fx :lpf, cutoff: 80 do
+  # [6] finger bass
+  live_loop :lp_bass, sync: :lp_bar_clock do
+    # stop
+
+    bass_cutoff = 70
+    bass_amp = 0.35
+    lazy = 0.01
+
+    bar = lp_bar
+    r = note(lp_roots[bar % 4])
+    nxt = note(lp_roots[(bar + 1) % 4])
+
+    time_warp lazy + rrand(0, 0.01) do
+      lp_bass_note r, bass_amp, 2.2, bass_cutoff
+    end
+    sleep 2.5
+
+    time_warp lazy + rrand(0, 0.01) do
+      lp_bass_note r + 7, bass_amp * 0.7, 0.8, bass_cutoff
+    end
+    sleep 1
+
+    time_warp lazy + rrand(0, 0.01) do
+      lp_bass_note nxt - 1, bass_amp * 0.5, 0.4, bass_cutoff
+    end
+    sleep 0.5
+  end
+end
+
+# guitar voicings
+define :lp_guitar_voicings do
+  [
+    [:a2, :e3, :g3, :b3, :c4],
+    [:d3, :a3, :c4, :e4, :f4],
+    [:g2, :d3, :f3, :b3, :e4],
+    [:c3, :g3, :b3, :d4, :e4]
+  ]
+end
+
+with_fx :reverb, room: 0.6, damp: 0.5, mix: 0.35 do
+  # [7] fingerpicked guitar
+  live_loop :lp_guitar, sync: :lp_bar_clock do
+    # stop
+
+    guitar_cutoff = 100
+    v = lp_guitar_voicings[lp_bar % 4]
+
+    with_fx :lpf, cutoff: guitar_cutoff do
+      [0, 1, 2, 3, 4, 3, 2, 1].each_with_index do |k, i|
+        vol = (i == 0) ? 1.8 : rrand(1.4, 1.6)
+        time_warp (i.odd? ? SWING : 0) + rrand(0, 0.015) do
+          synth :pluck, note: v[k], amp: vol, coef: 0.35, pluck_decay: 15,
+            noise_amp: 0.1, release: 2.5, pan: 0.3
+        end
+        sleep 0.5
+      end
+    end
+  end
+end

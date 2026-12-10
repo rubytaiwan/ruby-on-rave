@@ -1,0 +1,29 @@
+# Sonic Pi example for vj.rb (works with every style): each drum hit also sends an OSC message to the visuals.
+# First run `ruby vj.rb <style>` (e.g. gem_spin) in a VS Code terminal pane, then run this file.
+# Events: /kick  /snare  /hat (each style decides how to react; see the styles table in the README)
+# The argument is intensity (0..2), which scales the visual strength.
+
+VJ_HOST = "127.0.0.1"
+VJ_PORT = 4561 # must match VJ_PORT in vj.rb
+
+use_bpm 110
+
+live_loop :kick do
+  osc_send VJ_HOST, VJ_PORT, "/kick", 1.0
+  sample :bd_haus, amp: 2
+  sleep 1
+end
+
+live_loop :snare do
+  sleep 1
+  osc_send VJ_HOST, VJ_PORT, "/snare", 1.0
+  sample :sn_dub, amp: 1.2
+  sleep 1
+end
+
+live_loop :hat do
+  vel = [0.4, 0.8, 0.6, 1.0].tick
+  osc_send VJ_HOST, VJ_PORT, "/hat", vel
+  sample :drum_cymbal_closed, amp: vel
+  sleep 0.5
+end

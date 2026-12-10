@@ -1,0 +1,91 @@
+use_bpm 130
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :te_bar_clock do
+  bar = tick(:te_clock_bar)
+  puts "Techno bar #{bar + 1}"
+  sleep 2
+  set :te_bar, bar + 1
+  sleep 2
+end
+
+# impact
+define :te_impact do
+  with_fx :reverb, room: 1, mix: 0.5 do
+    with_fx :lpf, cutoff: 80 do
+      vj :kick, 2.0
+      sample :bd_boom, amp: 1.5
+    end
+  end
+end
+
+# [1] rumble kick
+live_loop :te_kick, sync: :te_bar_clock do
+  # stop
+
+  4.times do
+    vj :kick
+    with_fx :lpf, cutoff: 100 do
+      sample :bd_tek, amp: 1.6
+    end
+
+    with_fx :lpf, cutoff: 60 do
+      with_fx :reverb, room: 1, mix: 0.7 do
+        sample :bd_klub, amp: 0.6
+      end
+    end
+    sleep 1
+  end
+end
+
+# [2] clap
+live_loop :te_clap, sync: :te_bar_clock do
+  # stop
+
+  with_fx :lpf, cutoff: 120 do
+    with_fx :reverb, room: 0.8, mix: 0.3 do
+      2.times do
+        sleep 1
+        vj :snare
+        sample :sn_dolf, amp: 0.4
+        sample :perc_snap, amp: 0.6
+        sleep 1
+      end
+    end
+  end
+end
+
+# [3] hi-hat
+live_loop :te_hat, sync: :te_bar_clock do
+  # stop
+
+  16.times do |i|
+    sample :drum_cymbal_closed, amp: rrand(0.1, 0.25), sustain: 0, release: 0.02
+    vj :hat, 0.6 if i % 4 == 2
+    sample :drum_cymbal_open, amp: 0.2, sustain: 0, release: 0.12 if i % 4 == 2
+    sleep 0.25
+  end
+end
+
+# [4] euclidean perc
+live_loop :te_perc, sync: :te_bar_clock do
+  # stop
+
+  perc_hits = 5
+  pattern = spread(perc_hits, 16)
+
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
+    16.times do |i|
+      sample :elec_wood, amp: 0.4, rate: 1.5, pan: rrand(-0.5, 0.5) if pattern[i]
+      sleep 0.25
+    end
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/techno/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/techno/3_lead.pi"

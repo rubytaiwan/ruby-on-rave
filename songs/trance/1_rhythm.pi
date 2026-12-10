@@ -1,0 +1,68 @@
+use_bpm 130
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# gap flag
+TR_GAP = false
+
+# clock
+live_loop :tr_bar_clock do
+  bar = tick(:tr_clock_bar)
+  puts "Trance bar #{bar + 1}"
+  sleep 2
+  set :tr_bar, bar + 1
+  sleep 2
+end
+
+# [1] kick
+live_loop :tr_kick, sync: :tr_bar_clock do
+  # stop
+
+  4.times do
+    vj :kick
+    sample :bd_tek, amp: 1
+    sample :bd_haus, amp: 0.8, cutoff: 90
+    sleep 1
+  end
+end
+
+# [2] hi-hat
+live_loop :tr_hat, sync: :tr_bar_clock do
+  # stop
+
+  16.times do |i|
+    sample :drum_cymbal_closed, amp: (i % 4 == 0 ? 0.3 : 0.15), sustain: 0, release: 0.02, pan: (i.even? ? -0.2 : 0.2)
+    vj :hat, 0.6 if i % 4 == 2
+    sample :drum_cymbal_open, amp: 0.35, sustain: 0, release: 0.15 if i % 4 == 2
+    sleep 0.25
+  end
+end
+
+# [3] snare roll
+live_loop :tr_roll, sync: :tr_bar_clock do
+  stop
+
+  roll_hits = 8
+  level = Math.log2(roll_hits / 4.0) / 3
+  beats = (TR_GAP ? 3 : 4)
+  count = roll_hits * beats / 4
+
+  with_fx :reverb, room: 0.6, mix: 0.3 do
+    with_fx :hpf, cutoff: 50 + level * 40 do
+      count.times do |i|
+        progress = [level + i.to_f / count * 0.3, 1].min
+        vj :snare, 0.3 + progress * 0.7
+        sample :drum_snare_soft, amp: 0.3 + progress * 0.6, rate: 1 + progress * 0.5
+        sleep 4.0 / roll_hits
+      end
+    end
+  end
+
+  sleep 4 - beats
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/trance/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/trance/3_lead.pi"

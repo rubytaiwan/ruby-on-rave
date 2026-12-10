@@ -1,0 +1,96 @@
+use_bpm 174
+
+# lead melody
+define :d_lead_bars do
+  riff = [[:d5, 0.75], [:d5, 0.75], [:c5, 1], [:a4, 0.5], [:c5, 1]]
+
+  [
+    riff + [[:r, 1], [:f5, 0.5], [:e5, 0.5], [:d5, 1], [:r, 1]],
+    riff + [[:r, 1], [:f5, 0.5], [:d5, 0.5], [:r, 1], [:c5, 1]],
+    riff + [[:r, 1], [:c6, 0.5], [:a5, 0.5], [:g5, 1], [:r, 1]],
+    riff + [[:r, 1], [:g5, 0.5], [:e5, 0.5], [:r, 1.5], [:c5, 0.25], [:c5, 0.25]]
+  ]
+end
+
+# [8] dsaw lead
+live_loop :d_lead, sync: :d_bar_clock do
+  stop
+
+  bar = get[:d_bar] || 0
+  if bar.odd?
+    sleep 4
+    next
+  end
+
+  lead_up = false
+  lead_cutoff = 95
+  lead_detune = 0.12
+  lead_dirt = 0.25
+
+  current_bar = d_lead_bars[(bar / 2) % 4]
+
+  with_fx :reverb, room: 0.7, damp: 0.5, mix: 0.3 do
+    with_fx :echo, phase: 0.75, decay: 2, mix: 0.22 do
+      with_fx :hpf, cutoff: 55 do
+      with_fx :distortion, distort: 0.5, mix: lead_dirt do
+        current_bar.each do |n, d|
+          if n != :r
+            n = note(n)
+            n += 12 if lead_up
+            sus = [d * 0.45, 0.5].min
+            synth :dsaw, note: n, detune: lead_detune,
+              attack: 0.005, sustain: sus, release: 0.15,
+              cutoff: lead_cutoff, res: 0.3, amp: 0.4
+            synth :saw, note: n - 12, attack: 0.005, sustain: sus, release: 0.15,
+              cutoff: lead_cutoff - 15, amp: 0.12
+            synth :sine, note: n + 12, attack: 0.005, sustain: sus * 0.5, release: 0.1, amp: 0.08
+          end
+          sleep d
+        end
+      end
+      end
+    end
+  end
+end
+
+# verse melody: lower register, sparse, answers the chorus hook
+define :d_verse_bars do
+  [
+    [[:a4, 1.5], [:c5, 0.5], [:d5, 1], [:r, 0.5], [:e5, 0.5], [:f5, 1.5], [:e5, 0.5], [:d5, 1], [:r, 1]],     # Dm
+    [[:d5, 1.5], [:c5, 0.5], [:as4, 1], [:r, 0.5], [:a4, 0.5], [:as4, 1], [:c5, 1], [:d5, 1.5], [:r, 0.5]],   # Bb
+    [[:c5, 1.5], [:a4, 0.5], [:c5, 1], [:r, 0.5], [:f5, 0.5], [:g5, 1.5], [:f5, 0.5], [:e5, 1], [:c5, 1]],    # F
+    [[:e5, 1.5], [:d5, 0.5], [:c5, 1], [:r, 0.5], [:g4, 0.5], [:c5, 1], [:d5, 0.5], [:e5, 0.5], [:d5, 2]]     # C
+  ]
+end
+
+# [9] verse lead (soft blade + triangle)
+live_loop :d_verse, sync: :d_bar_clock do
+  # stop
+
+  bar = get[:d_bar] || 0
+  if bar.odd?
+    sleep 4
+    next
+  end
+
+  verse_up = false
+  verse_cutoff = 90
+
+  current_bar = d_verse_bars[(bar / 2) % 4]
+
+  with_fx :reverb, room: 0.8, damp: 0.5, mix: 0.4 do
+    with_fx :echo, phase: 1.5, decay: 4, mix: 0.18 do
+      current_bar.each do |n, d|
+        if n != :r
+          n = note(n)
+          n += 12 if verse_up
+          synth :blade, note: n, attack: 0.03, sustain: d * 0.55, release: d * 0.4,
+            cutoff: verse_cutoff, vibrato_rate: 5, vibrato_depth: 0.1, vibrato_delay: 0.5, amp: 0.45
+          synth :tri, note: n, attack: 0.01, sustain: d * 0.4, release: d * 0.3,
+            cutoff: verse_cutoff + 10, amp: 0.25
+        end
+        sleep d
+      end
+    end
+  end
+end

@@ -1,0 +1,57 @@
+use_bpm 100
+
+# melody
+define :sw_melody_bars do
+  [
+    [[:e5, 1], [:a5, 1], [:g5, 0.5], [:e5, 1.5]],
+    [[:c5, 0.5], [:d5, 0.5], [:e5, 1], [:c5, 1], [:a4, 1]],
+    [[:g5, 1.5], [:e5, 0.5], [:d5, 1], [:c5, 1]],
+    [[:b4, 1.5], [:d5, 0.5], [:g4, 2]],
+    [[:e5, 1], [:a5, 1], [:b5, 0.5], [:c6, 1.5]],
+    [[:a5, 1], [:g5, 0.5], [:f5, 0.5], [:e5, 1], [:c5, 1]],
+    [[:g5, 1], [:e5, 0.5], [:g5, 0.5], [:c6, 1], [:g5, 1]],
+    [[:b5, 1.5], [:a5, 0.5], [:g5, 2]]
+  ]
+end
+
+# sax voice
+define :sw_sax do |m, d, amp, cutoff|
+  len = [d * 0.9, 0.2].max
+  env = { attack: 0.06, sustain: len - 0.16, release: 0.1 }
+  a = synth :fm, note: m, divisor: 1, depth: 1.4, cutoff: cutoff, amp: amp, **env
+  b = synth :saw, note: m, cutoff: cutoff - 20, amp: amp * 0.3, **env
+  synth :noise, cutoff: cutoff - 15, amp: amp * 0.08, attack: 0.03, sustain: len * 0.5, release: 0.1
+
+  if d >= 1
+    in_thread do
+      sleep 0.35
+      vib = 0.12
+      ((len - 0.45) / 0.15).to_i.times do |k|
+        v = k.even? ? vib : -vib
+        control a, note: m + v, note_slide: 0.15
+        control b, note: m + v, note_slide: 0.15
+        sleep 0.15
+      end
+      control a, note: m, note_slide: 0.1
+      control b, note: m, note_slide: 0.1
+    end
+  end
+end
+
+# [7] sax lead
+with_fx :reverb, room: 0.8, mix: 0.35 do
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.18 do
+    live_loop :sw_lead, sync: :sw_bar_clock do
+      # stop
+
+      sax_cutoff = 95
+      lead_octave = -12
+      lead_amp = 0.45
+
+      sw_melody_bars[sw_bar % 8].each do |n, d|
+        sw_sax note(n) + lead_octave, d, lead_amp, sax_cutoff unless n == :r
+        sleep d
+      end
+    end
+  end
+end

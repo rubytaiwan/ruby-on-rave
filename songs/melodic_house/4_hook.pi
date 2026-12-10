@@ -1,0 +1,106 @@
+use_bpm 122
+
+# [10] hook
+live_loop :mh_hook, sync: :mh_bar_clock do
+  # stop
+
+  use_synth :blade
+  patterns = ["oo-o-oo-", "ooooo-oo", "oo-o-oo-", "ooooo-oo"]
+  notes = [
+    [:e5, :d5, :b4, :c5, :g4],
+    [:fs4, :a4, :d5, :e5, :fs5, :e5, :d5],
+    [:b4, :g4, :e5, :d5, :b4],
+    [:d5, :b4, :a4, :g4, :a4, :b4, :d5]
+  ]
+
+  bar = get[:mh_bar] || 0
+  pattern = patterns[bar % 4]
+  bar_notes = notes[bar % 4]
+
+  note_index = 0
+  i = 0
+
+  with_fx :reverb, room: 0.8, mix: 0.35 do
+    with_fx :echo, phase: 0.5, decay: 1.5, mix: 0.18 do
+      while i < pattern.length
+        if pattern[i] == "o"
+          sustain_steps = 1
+          j = i + 1
+          while j < pattern.length && pattern[j] == "-"
+            sustain_steps += 1
+            j += 1
+          end
+          duration = sustain_steps * 0.5
+
+          if one_in(4)
+            with_synth :chiplead do
+              play note(bar_notes[note_index]) + 12,
+                attack: 0,
+                release: 0.08,
+                amp: 0.1,
+                pan: rrand(-0.7, 0.7)
+            end
+          end
+
+          play bar_notes[note_index],
+            attack: 0.02,
+            sustain: [duration - 0.35, 0].max,
+            release: 0.35,
+            cutoff: rrand(72, 92),
+            amp: 1.8,
+            pan: rrand(-0.35, 0.35)
+
+          note_index += 1
+        end
+
+        sleep 0.5
+        i += 1
+      end
+    end
+  end
+end
+
+# verse bars
+define :mh_verse_bars do
+  [
+    [[:g4, 3], [:a4, 0.5], [:g4, 0.5]],
+
+    [[:b4, 0.5], [:a4, 2.5], [:b4, 0.5], [:a4, 0.5]],
+
+    [[:b4, 1], [:a4, 1], [:b4, 2]],
+
+    [[:d5, 2], [:g4, 2]],
+
+    [[:g4, 3], [:a4, 0.5], [:g4, 0.5]],
+
+    [[:b4, 0.5], [:a4, 2.5], [:b4, 0.5], [:a4, 0.5]],
+
+    [[:b4, 1], [:a4, 1], [:b4, 2]],
+
+    [[:g5, 1], [:fs5, 1], [:e5, 1], [:d5, 1]]
+  ]
+end
+
+# [11] verse melody
+live_loop :mh_verse, sync: :mh_bar_clock do
+  stop
+
+  use_synth :blade
+  current_bar = mh_verse_bars[(get[:mh_bar] || 0) % 8]
+
+  with_fx :reverb, room: 0.85, mix: 0.4 do
+    with_fx :echo, phase: 0.75, decay: 2, mix: 0.2 do
+      current_bar.each do |n, d|
+        play n,
+          attack: 0.03,
+          sustain: d * 0.7,
+          release: d * 0.4,
+          cutoff: 100,
+          vibrato_rate: 5,
+          vibrato_depth: 0.06,
+          amp: 0.6
+        sleep d
+      end
+    end
+  end
+end

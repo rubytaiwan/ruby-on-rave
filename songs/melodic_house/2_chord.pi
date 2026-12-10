@@ -1,0 +1,67 @@
+use_bpm 122
+
+# [5] rolling bass
+live_loop :mh_bass, sync: :mh_bar_clock do
+  # stop
+
+  use_synth :saw
+  notes = [:c2, :d2, :e2, :g1]
+  n = notes[(get[:mh_bar] || 0) % 4]
+
+  with_fx :lpf, cutoff: 80 do
+    4.times do
+      sleep 0.25
+
+      play n, release: 0.15, cutoff: 70, amp: 0.7
+      sleep 0.25
+
+      play n + 12, release: 0.12, cutoff: 75, amp: 0.45
+      sleep 0.25
+
+      play n, release: 0.15, cutoff: 70, amp: 0.6
+      sleep 0.25
+    end
+  end
+end
+
+# [6] chord stab
+live_loop :mh_stab, sync: :mh_bar_clock do
+  # stop
+
+  use_synth :prophet
+  chords = [chord(:c4, :major7), chord(:d4, :major), chord(:e4, :minor7), chord(:g3, :add9)]
+  c = chords[(get[:mh_bar] || 0) % 4]
+  rhythm = [0.75, 0.75, 0.5]*2
+
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.2 do
+    rhythm.each do |d|
+      play c, release: 0.12, cutoff: 88, amp: 0.44
+      sleep d
+    end
+  end
+end
+
+# [7] pad
+live_loop :mh_pad, sync: :mh_bar_clock do
+  # stop
+
+  use_synth :prophet
+  chords = [
+    chord(:c3, :major7), chord(:d3, :add9), chord(:e3, :minor7), chord(:g3, :add9),
+    chord(:c3, :major7), chord(:d3, :add9), chord(:e3, :minor7), chord(:g3, :major)
+  ]
+  c = chords[(get[:mh_bar] || 0) % 8]
+
+  with_fx :reverb, room: 0.9, mix: 0.5 do
+    with_fx :echo, phase: 0.75, decay: 2, mix: 0.15 do
+      play c,
+        attack: 0.5,
+        sustain: 2.9,
+        release: 0.6,
+        cutoff: 85,
+        amp: 0.22
+
+      sleep 4
+    end
+  end
+end

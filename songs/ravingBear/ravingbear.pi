@@ -1,0 +1,212 @@
+use_bpm 124
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :bar_clock do
+  sleep 4
+end
+
+# string hit
+define :string_hit do |c, len|
+  synth :dsaw, notes: c + [c[0] - 12], detune: 0.2, attack: 0.01,
+    sustain: len * 0.6, release: len * 0.7, cutoff: 110, amp: 0.4
+end
+
+define :guitar_pattern do
+  "x.Xx.xX.x.Xx.xXx"
+end
+
+define :guitar_chords do
+  [chord(:g4, :maj7), chord(:c4, :maj7)]
+end
+
+# lead notes
+define :lead_bars do
+  a = [[:g4, 0.5], [:g4, 0.5], [:d4, 0.5], [:g4, 0.5],
+       [:fs4, 0.25], [:g4, 0.5], [:d4, 0.5], [:fs4, 0.25], [:g4, 0.5]]
+
+  b = [[:g4, 0.5], [:g4, 0.5], [:e4, 0.5], [:g4, 0.5],
+       [:fs4, 0.5], [:g4, 0.5], [:e4, 0.5], [:d4, 0.5]]
+
+  b2 = [[:g4, 0.5], [:g4, 0.5], [:e4, 0.5], [:g4, 0.5],
+        [:b4, 0.5], [:a4, 0.5], [:fs4, 0.5], [:g4, 0.5]]
+
+  [a, b, a, b2]
+end
+
+with_fx :reverb, room: 0.8, mix: 0.4 do
+  with_fx :hpf, cutoff: 55 do
+    # [1] strings
+    live_loop :string_fill, sync: :bar_clock do
+      # stop
+      string_hit chord(:g4, :major), 1
+      s = synth :dsaw, note: :g5, detune: 0.15, sustain: 0.6, release: 0.4,
+        note_slide: 0.6, cutoff: 105, amp: 0.25
+      sleep 0.3
+      control s, note: :g4
+      sleep 12.2
+
+      [:g3, :a3, :b3, :c4, :d4, :e4, :fs4, :g4].each do |n|
+        synth :dsaw, notes: [n, n + 12], detune: 0.15, attack: 0.01,
+          sustain: 0.1, release: 0.15, cutoff: 105, amp: 0.2
+        sleep 0.25
+      end
+
+      string_hit chord(:d4, :major), 0.5
+      sleep 0.75
+      string_hit chord(:d4, :major), 0.5
+      sleep 0.75
+    end
+  end
+end
+
+# strum
+define :strum do |notes, accent, up|
+  notes = notes.reverse if up
+  notes.each_with_index do |n, i|
+    time_warp i * 0.012 do
+      if accent
+        synth :pluck, note: n, amp: 0.5, release: 0.18, coef: 0.25
+      else
+        synth :pluck, note: n, amp: 0.25, release: 0.04, coef: 0.7
+      end
+    end
+  end
+end
+
+# [2] funky guitar
+live_loop :guitar, sync: :bar_clock do
+  # stop
+  with_fx :reverb, room: 0.4, mix: 0.2 do
+    with_fx :hpf, cutoff: 70 do
+      c = guitar_chords.tick(:gtr).to_a
+      guitar_pattern.chars.each_with_index do |step, i|
+        strum c, true,  i.odd? if step == "X"
+        strum c, false, i.odd? if step == "x"
+        sleep 0.25
+      end
+    end
+  end
+end
+
+# [3] kick
+live_loop :kick, sync: :bar_clock do
+  # stop
+  vj :kick
+  sample :bd_haus, amp: 1.2, cutoff: 100
+  sleep 1
+end
+
+# [4] clap
+live_loop :clap, sync: :bar_clock do
+  stop
+  with_fx :reverb, room: 0.8, mix: 0.2 do
+    2.times do
+      sleep 1
+
+      vj :snare
+      sample :perc_snap, amp: 0.6
+      sample :drum_snare_soft, amp: 0.2
+      sleep 1
+    end
+  end
+end
+
+# [5] open hat
+live_loop :open_hat, sync: :bar_clock do
+  stop
+  4.times do
+    sleep 0.5
+
+    vj :hat, 0.6
+    sample :drum_cymbal_open, amp: 0.2, sustain: 0, release: 0.16
+    sleep 0.5
+  end
+end
+
+# [6] bass
+live_loop :bass, sync: :bar_clock do
+  # stop
+  use_synth :blade
+
+  notes = [:g2, :g2, :g2, :g2, :g2, :g2, :g2, :g2, :g2, :g2, :a2, :a2, :fs2, :fs2, :g2, :g2]
+  play notes.tick(:bass), attack: 0.01, sustain: 0.15, release: 0.1, amp: 1, cutoff: 60
+  sleep 0.25
+  play notes.tick(:bass), attack: 0.01, sustain: 0.15, release: 0.1, amp: 1, cutoff: 60
+  sleep 0.25
+
+  sleep 0.5
+end
+
+# [7] chime
+live_loop :chime, sync: :bar_clock do
+  stop
+  use_synth :pretty_bell
+  use_synth_defaults attack: 0.1, release: 4, amp: 0.08
+  sleep 2
+  [:g5, :fs5, :g5].each_with_index do |n, i|
+    sleep 1 if i > 0
+    play n, pan: rrand(-0.7, 0.7)
+  end
+end
+
+# [8] lead
+live_loop :lead, sync: :bar_clock do
+  stop
+  use_synth :dsaw
+  current_bar = lead_bars.tick(:lead_bar)
+
+  with_fx :reverb, room: 0.8, mix: 0.4 do
+    current_bar.each do |n, d|
+      play n,
+        attack: 0,
+        sustain: d * 0.5,
+        release: d * 0.4,
+        cutoff: 95,
+        amp: 0.3
+      sleep d
+    end
+  end
+end
+
+# melody notes
+define :melody_bars do
+  [
+    [[:r, 1], [:g5, 0.5], [:g5, 0.5], [:g5, 0.5], [:b5, 1], [:r, 0.5]],
+    [[:r, 1], [:a5, 0.5], [:a5, 0.5], [:a5, 0.5], [:c6, 1], [:r, 0.5]],
+    # [[:r, 1], [:a5, 0.5], [:a5, 0.5], [:a5, 0.5], [:c6, 1], [:b5, 1], [:a5, 1], [:b5, 2], [:r, 0.5]],
+    [[:r, 1], [:a5, 0.5], [:a5, 0.5], [:a5, 0.5], [:c6, 1], [:b5, 1], [:a5, 1], [:g5, 2], [:r, 0.5]],
+
+    [[:r, 1], [:g5, 0.5], [:g5, 0.5], [:g5, 0.5], [:b5, 1], [:r, 0.5]],
+    [[:r, 1], [:a5, 0.5], [:a5, 0.5], [:a5, 0.5], [:c6, 1], [:r, 0.5]],
+    [[:b5, 0.5], [:g5, 0.5], [:d5, 1], [:d5, 0.5], [:a5, 0.5], [:g5, 1]],
+    [[:d5, 0.5], [:a5, 0.5], [:a5, 1], [:a5, 0.5], [:b5, 0.5], [:g5, 1]]
+  ]
+end
+
+# [9] melody
+live_loop :melody, sync: :bar_clock do
+  # stop
+  # use_synth :piano
+  # use_synth :dsaw
+  use_synth :blade
+
+  current_bar = melody_bars.tick(:melody_bar)
+
+  with_fx :reverb, room: 0.8, mix: 0.35 do
+    current_bar.each do |d, len|
+      play d,
+        attack: 0.02,
+        sustain: len * 0.7,
+        release: len * 0.3,
+        vibrato_rate: 6, vibrato_depth: 0.1, vibrato_delay: 0.3,
+        cutoff: 100,
+        amp: 0.6
+      sleep len
+    end
+  end
+end

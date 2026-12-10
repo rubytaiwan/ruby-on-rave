@@ -1,0 +1,85 @@
+use_bpm 122
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :mh_bar_clock do
+  bar = tick(:mh_clock_bar)
+  puts "Melodic House bar #{bar + 1}"
+  sleep 2
+  set :mh_bar, bar + 1
+  sleep 2
+end
+
+# impact
+define :mh_impact do
+  with_fx :reverb, room: 1, mix: 0.5 do
+    with_fx :lpf, cutoff: 80 do
+      vj :kick, 2.0
+      sample :bd_boom, amp: 1.3
+    end
+    sample :drum_splash_soft, amp: 0.6
+  end
+end
+
+# [1] kick
+live_loop :mh_kick, sync: :mh_bar_clock do
+  # stop
+
+  4.times do
+    vj :kick
+    sample :bd_haus, amp: 1.6, cutoff: 100
+    sleep 1
+  end
+end
+
+# [2] clap
+live_loop :mh_clap, sync: :mh_bar_clock do
+  # stop
+
+  with_fx :reverb, room: 0.6, mix: 0.3 do
+    2.times do
+      sleep 1
+
+      vj :snare
+      sample :perc_snap, amp: 1.1
+      sample :drum_snare_soft, amp: 0.5
+      sleep 1
+    end
+  end
+end
+
+# [3] closed hi-hat
+live_loop :mh_closed_hat, sync: :mh_bar_clock do
+  # stop
+
+  16.times do |i|
+    sample :drum_cymbal_closed,
+      amp: (i % 4 == 2 ? 0.45 : 0.18),
+      rate: 1.1,
+      sustain: 0,
+      release: 0.03,
+      pan: (i.even? ? -0.2 : 0.2)
+    sleep 0.25
+  end
+end
+
+# [4] open hi-hat
+live_loop :mh_open_hat, sync: :mh_bar_clock do
+  # stop
+
+  4.times do
+    sleep 0.5
+
+    vj :hat, 0.6
+    sample :drum_cymbal_open, amp: 0.3, sustain: 0, release: 0.12
+    sleep 0.5
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/3_lead.pi"
+run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/4_hook.pi"

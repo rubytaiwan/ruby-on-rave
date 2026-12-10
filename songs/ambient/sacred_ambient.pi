@@ -1,0 +1,69 @@
+# progression
+define :sacred_chords do
+  [
+    chord(:f3, :major7),
+    chord(:bb2, :major7),
+    chord(:d3, :minor7),
+    chord(:c3, :major).to_a + [:d4]
+  ]
+end
+
+# [1] celestial drone
+live_loop :celestial_drone do
+  chords = sacred_chords
+  current_chord = chords.tick
+
+  with_fx :reverb, room: 1, mix: 0.8 do
+    with_fx :lpf, cutoff: 85 do
+
+      current_chord.each do |n|
+        synth :hollow,
+          note: n,
+          attack: 4,
+          sustain: 12,
+          release: 8,
+          amp: 0.18
+      end
+
+    end
+  end
+
+  sleep 16
+end
+
+# [2] chimes
+live_loop :angelic_chimes do
+  with_fx :reverb, room: 1, mix: 0.8 do
+    with_fx :echo, phase: 1.5, decay: 4, mix: 0.15 do
+      with_fx :lpf, cutoff: 85 do
+
+        synth :pretty_bell,
+          note: (scale :f5, :major_pentatonic).choose,
+          attack: 0.1,
+          release: 4,
+          amp: 0.08,
+          pan: rrand(-0.7, 0.7)
+
+      end
+    end
+  end
+
+  sleep [8, 12, 16, 24].choose
+end
+
+# [3] divine breath
+live_loop :divine_breath do
+  with_fx :reverb, room: 1, mix: 0.8 do
+    with_fx :lpf, cutoff: 75 do
+
+      synth :pnoise,
+        attack: 5,
+        sustain: 2,
+        release: 5,
+        amp: 0.08
+
+    end
+  end
+
+  sleep 12
+end

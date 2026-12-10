@@ -1,0 +1,137 @@
+use_bpm 85
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# progression
+prog = (ring chord(:e3, :major), chord(:cs3, :m9),
+              chord(:a2, :major7), chord(:b2, :sus4))
+
+# [1] pad
+live_loop :pad do
+  # stop
+  c = prog.tick
+  set :chord, c
+  with_fx :reverb, room: 0.9, mix: 0.6 do
+    with_fx :lpf, cutoff: 100 do
+      synth :hollow, notes: c + [c[0] + 24], attack: 2, sustain: 4, release: 3, amp: 0.7
+      synth :blade, notes: c, attack: 3, sustain: 3, release: 3, cutoff: 95, amp: 0.25
+    end
+  end
+  sleep 8
+end
+
+# [2] data stream arp
+live_loop :data_arp, sync: :pad do
+  # stop
+  c = get(:chord) || prog[0]
+  notes = (c + c.map { |n| n + 12 } + [c[0] + 24]).ring
+
+  with_fx :echo, phase: 0.375, decay: 3, mix: 0.35 do
+    with_fx :panslicer, phase: 2, mix: 0.4 do
+      16.times do
+        play notes.choose + 12, synth: :pretty_bell, release: 0.15,
+          amp: rrand(0.08, 0.2), pan: rrand(-0.7, 0.7)
+        sleep 0.25
+      end
+    end
+  end
+end
+
+# [3] soft pulse kick
+live_loop :pulse, sync: :pad do
+  # stop
+  vj :kick
+  with_fx :lpf, cutoff: 80 do
+    sample :bd_haus, amp: 1
+  end
+  sleep 0.5
+
+  vj :kick
+  with_fx :lpf, cutoff: 80 do
+    sample :bd_haus, amp: 1
+  end
+  sleep 0.5
+
+  vj :kick, 0.5
+  sample :bd_haus, amp: 0.5
+  sleep 1
+end
+
+# [4] shimmer burst
+live_loop :shimmer do
+  # stop
+  with_fx :reverb, room: 0.8, mix: 0.7 do
+    with_fx :slicer, phase: [0.0625, 0.125].choose, mix: 0.6 do
+      sample :ambi_glass_rub, rate: 2, amp: 0.3
+      synth :dsaw, note: :e5, attack: 0.5, release: 2, cutoff: 110,
+        detune: 0.15, amp: 0.03
+    end
+  end
+
+  sleep 8
+end
+
+# [5] light sweep
+live_loop :light_sweep do
+  # stop
+  with_fx :reverb, room: 0.9, mix: 0.5 do
+    with_fx :hpf, cutoff: 70 do |fx|
+      synth :pnoise, attack: 4, sustain: 8, release: 4, amp: 0.08
+      control fx, cutoff: 110, cutoff_slide: 8
+      sleep 8
+      control fx, cutoff: 70, cutoff_slide: 8
+      sleep 8
+    end
+  end
+end
+
+# [6] glass atmosphere
+live_loop :glass_air do
+  # stop
+  with_fx :reverb, room: 0.9, mix: 0.7 do
+    sample :ambi_glass_hum, rate: 1, amp: 0.6
+    sample :ambi_glass_rub, rate: [1, 1.5, 2].choose, amp: 0.25, pan: rrand(-0.6, 0.6)
+    sleep 8
+  end
+end
+
+# [7] signal blips
+live_loop :signal do
+  # stop
+  with_fx :reverb, room: 0.8, mix: 0.5 do
+    with_fx :echo, phase: 0.25, decay: 2, mix: 0.4 do
+      # sample [:elec_blip, :elec_blip2, :elec_ping, :elec_twip, :elec_plip].choose,
+      sample :elec_twip,
+        rate: [1, 1.5, 2].choose, amp: 0.3, pan: rrand(-0.8, 0.8)
+    end
+  end
+  sleep 2
+end
+
+# [8] chime lead
+live_loop :chime, sync: :pad do
+  # stop
+  c = get(:chord) || prog[0]
+  with_fx :reverb, room: 0.9, mix: 0.6 do
+    with_fx :echo, phase: 0.75, decay: 6, mix: 0.4 do
+      sleep 2
+      play c.choose + 24, synth: :sine, attack: 0.05, release: 1.5, amp: 0.3 if one_in(2)
+      sleep 1.5
+      play c.choose + 24, synth: :sine, attack: 0.05, release: 1.5, amp: 0.2 if one_in(3)
+      sleep 4.5
+    end
+  end
+end
+
+# [9] micro glitch
+live_loop :micro_glitch do
+  # stop
+  with_fx :bitcrusher, bits: 8, sample_rate: 16000, mix: 0.6 do
+    synth :chiplead, note: (scale :e6, :lydian).choose,
+      release: [0.03, 0.05, 0.08].choose, amp: 0.06, pan: rrand(-1, 1)
+  end
+  sleep [0.25, 0.5, 1].choose
+end

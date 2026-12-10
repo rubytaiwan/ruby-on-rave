@@ -1,0 +1,126 @@
+use_bpm 174
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :d_bar_clock do
+  bar = tick(:d_clock_bar)
+  puts "DnB bar #{bar + 1}"
+  sleep 2
+  set :d_bar, bar + 1
+  sleep 2
+end
+
+# impact
+define :d_impact do
+  with_fx :reverb, room: 1, mix: 0.5 do
+    with_fx :lpf, cutoff: 80 do
+      vj :kick, 2.0
+      sample :bd_boom, amp: 1.5
+    end
+    sample :drum_splash_hard, amp: 0.6
+  end
+end
+
+# [1] two-step kick
+live_loop :d_kick, sync: :d_bar_clock do
+  # stop
+
+  pattern = [1,0,0,0, 0,0,0,0,
+             0,0,1,0, 0,0,0,0]
+
+  # pattern = [1,0,0,0, 0,0,0,0,
+  #            0,0,1,0, 0,0,0,1]
+
+  # pattern = [1,0,0,0, 1,0,0,0,
+  #            1,0,1,0, 1,0,0,0,]
+
+  # pattern = [1,0,1,0, 1,0,1,0,
+  #            1,0,1,0, 1,0,1,0,]
+
+  16.times do |i|
+    if pattern[i] == 1
+      vj :kick
+      sample :bd_tek, amp: 1.4                # click / attack
+      sample :bd_haus, amp: 1.5, cutoff: 80   # body
+      k = synth :sine, note: :d3, attack: 0, sustain: 0.08, release: 0.25, amp: 1.0, note_slide: 0.05
+      control k, note: :d1                    # sub thump: fast pitch drop
+    end
+    sleep 0.25
+  end
+end
+
+# [2] snare
+live_loop :d_snare, sync: :d_bar_clock do
+  # stop
+
+  snare_ghost = true
+  pattern = [0,0,0,0, 1,0,0,2,
+             0,2,0,0, 1,0,0,0]
+
+  with_fx :reverb, room: 0.4, damp: 0.6, mix: 0.18 do
+    16.times do |i|
+      if pattern[i] == 1
+        vj :snare
+        sample :drum_snare_hard, amp: 0.9
+        sample :sn_dolf, amp: 0.5
+        sample :perc_snap, amp: 0.25
+      elsif pattern[i] == 2 and snare_ghost
+        vj :snare, 0.3
+        sample :drum_snare_soft, amp: rrand(0.18, 0.28), rate: 1.05
+      end
+      sleep 0.25
+    end
+  end
+end
+
+# [3] hi-hat
+live_loop :d_hat, sync: :d_bar_clock do
+  # stop
+
+  hat_open = true
+  16.times do |i|
+    if hat_open and i == 14
+      sample :drum_cymbal_open, amp: 0.18, rate: 1.4, attack: 0.01, sustain: 0, release: 0.2, pan: 0.2
+    else
+      vj :hat, 0.6 if i.odd?
+      sample :drum_cymbal_closed,
+        amp: (i.odd? ? rrand(0.26, 0.34) : rrand(0.08, 0.14)),
+        rate: 1.3,
+        sustain: 0,
+        release: 0.02,
+        pan: (i.even? ? -0.3 : 0.3)
+    end
+    sleep 0.25
+  end
+end
+
+# [4] amen break (chopped fill on the last bar of every 8)
+live_loop :d_break, sync: :d_bar_clock do
+  # stop
+
+  break_hpf = 110
+  break_fill = true
+  bar = get[:d_bar] || 0
+  fill = [0,1,4,3, 8,9,4,7, 12,12,4,4, 4,12,4,12]
+
+  with_fx :hpf, cutoff: break_hpf do
+    if break_fill and bar % 8 == 7
+      vj :glitch, 0.5
+      fill.each_with_index do |s, i|
+        sample :loop_amen, beat_stretch: 4, num_slices: 16, slice: s,
+          amp: 0.55 + i * 0.02, rate: (i >= 12 ? 1.06 : 1)
+        sleep 0.25
+      end
+    else
+      sample :loop_amen, beat_stretch: 4, amp: 0.55
+      sleep 4
+    end
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/dnb/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/dnb/3_lead.pi"

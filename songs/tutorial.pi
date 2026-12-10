@@ -1,0 +1,106 @@
+use_bpm 120
+
+# clock
+live_loop :bar_clock do
+  sleep 4
+end
+
+# [1] kick
+live_loop :kick, sync: :bar_clock do
+  #stop
+  4.times do
+    sample :bd_haus, amp: 1.2, cutoff: 70
+    sleep 1
+  end
+end
+
+# [2] clap
+live_loop :clap, sync: :bar_clock do
+  with_fx :reverb, room: 0.8, mix: 0.2 do
+    2.times do
+      sleep 1
+
+      sample :perc_snap
+      sample :drum_snare_soft, amp: 0.2
+      sleep 1
+    end
+  end
+end
+
+# [3] closed hi-hat
+live_loop :closed_hat, sync: :bar_clock do
+  # stop
+  16.times do |i|
+    sample :drum_cymbal_closed,
+      amp: (i % 4 == 0 ? 0.4 : 0.2),
+      sustain: 0,
+      release: 0.03,
+      pan: (i.even? ? -0.2: 0.2)
+    sleep 0.25
+  end
+end
+
+# [4] bass
+live_loop :bass, sync: :bar_clock do
+  # stop
+
+  use_synth :saw
+  notes = [:c2, :g2, :a2, :f2]
+  n = notes.tick(:bass_notes)
+
+  4.times do
+    play n, release: 0.2, cutoff: 70
+    sleep 0.25
+
+    play n, release: 0.2, cutoff: 70
+    sleep 0.25
+
+    play n+12, release: 0.2, cutoff: 70
+    sleep 0.25
+
+    play n, release: 0.2, cutoff: 70
+    sleep 0.25
+  end
+end
+
+# lead bars
+define :lead_bars do
+  [
+    [:f4, :e4, :d4, :c4,
+     :b3, :r, :g3, :r],
+    [:f4, :e4, :d4, :c4,
+     :b3, :r, :c4, :r],
+
+    # [:g4, :e4, :e4, :r,
+    #  :f4, :d4, :d3, :r],
+    # [:c4, :d4, :e4, :f,
+    #  :g4, :g4, :g4, :r],
+    # [:g4, :e4, :e4, :r,
+    #  :f4, :d4, :d3, :r],
+    # [:c4, :e4, :g4, :g4,
+    #  :c4, :r, :r, :r],
+  ]
+end
+
+# [5] lead
+live_loop :lead, sync: :bar_clock do
+  stop
+  use_synth :sine
+  current_bar = lead_bars.tick(:lead_bar)
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.25 do
+    current_bar.each do |n|
+
+      play n,
+        release: 0.5,
+        cutoff: 100,
+        amp: 0.3
+
+      play n+12,
+        release: 0.35,
+        cutoff: 100,
+        amp: 0.3
+
+      sleep 0.5
+    end
+  end
+end

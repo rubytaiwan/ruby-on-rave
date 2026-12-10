@@ -1,0 +1,201 @@
+use_bpm 104
+
+# Maze in TPE Main Station - bouncy shuffle pop (Tamsui-Xinyi x Bannan Line)
+# D major, 12/8 feel: 1 beat = dotted quarter, triplet 8th = 1/3 beat
+# 32-bar cycle: Tamsui theme (1-8), theme ending on F#5 (9-16),
+# Bannan pass 1 (17-24): fanfare, 3-5-1-2-x motif, climb on A7 back to D,
+# Bannan pass 2 (25-32): same start, up a minor 3rd to F,
+# then Dm -> A7 turnaround leads back home to the theme
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock (1 bar = 4 beats)
+live_loop :ts_clock do
+  sleep 4
+end
+
+define :ts_len do
+  32
+end
+
+# one chord per bar
+define :ts_chords do
+  g = [:g3, :b3, :d4, :fs4, :a4]
+  d = [:d4, :fs4, :a4, :cs5, :e5]
+  bm = [:b3, :d4, :fs4, :a4, :cs5]
+  a = [:a3, :cs4, :e4, :g4, :b4]
+  dd = [:d4, :fs4, :a4, :e5]
+  em = [:e3, :g3, :b3, :d4, :fs4]
+  f = [:f3, :a3, :c4, :e4, :g4]
+  dm = [:d3, :f3, :a3, :c4, :e4]
+  [g, g, d, d, bm, g, a, a, g, g, d, d, bm, g, a, dd,
+   dd, d, g, em, a, d, bm, a,
+   dd, d, g, em, a, f, dm, a]
+end
+
+# roots; an array = walking bass, one note per beat
+define :ts_roots do
+  [:g1, :g1, :d2, :d2, :b1, :g1, :a1, :a1,
+   :g1, :g1, :d2, :d2, :b1, :g1, :a1, :d2,
+   :d2, :d2, :g1, :e2, [:a1, :b1, :cs2, :e2], :d2, :b1, [:a1, :e2, :b1, :cs2],
+   :d2, :d2, :g1, :e2, [:a1, :b1, :cs2, :e2], :f1, :d2, [:a1, :cs2, :e2, :fs2]]
+end
+
+# melody, [note or chord, beats]; t = triplet 8th
+define :ts_melody_bars do
+  t = 1.0 / 3
+  tri = lambda { |n| [[n, t], [n, t], [n, t]] }
+  # Bannan motif 3 5 1 2 x, bounced: long-short then straight
+  bn = lambda { |a, b, c, d, e| [[a, 2 * t], [b, t], [c, 1], [d, 1], [e, 1]] }
+  top = [:a4, :d5, :fs5]
+  b1 = [[:b4, 1], [:cs5, 1], [:d5, 1], [:e5, 1]]
+  b2 = [[top, 1], [:b5, 1]] + tri.(:d5) + tri.(:e5)
+  b3 = [[top, t], [:d5, t], [:a4, t], [:a5, 1]] + tri.(:d5) + tri.(:e5)
+  b4 = [[:a4, 1], [:cs5, 1]] + tri.(:d5) + tri.(:e5)
+  b5 = [[:b4, 1], [:a4, 1]] + tri.(:d5) + tri.(:e5)
+  b6 = [[:b4, 1]] + tri.(:cs5) + tri.(:d5) + tri.(:fs5)
+  b7 = [[:a4, 1]] + tri.(:cs5) + tri.(:d5) + tri.(:e5)
+  fin = [[[:d5, :fs5], 3], [:a5, t], [:fs5, t], [:e5, t]]
+  
+  # Bannan bridge
+  fan = [[:d5, t], [:a4, t], [:d5, t], [:e5, t], [:a5, 2 * t], [:d6, 2]]
+  hold = [[:a4, 3], [:cs5, t], [:e5, t], [:g5, t]]
+  head = [fan, bn.(:fs5, :a5, :d5, :e5, :g5), bn.(:fs5, :a5, :d5, :e5, :b5),
+    bn.(:fs5, :a5, :d5, :e5, :b4), hold]
+  [b1, b2, b3, b4, b5, b6, b7, b7, b1, b2, b3, b4, b5, b6, b7, fin] +
+  head + [bn.(:fs5, :a5, :d5, :e5, :g5), bn.(:fs5, :a5, :d5, :e5, :b5),
+    bn.(:a5, :d6, :fs5, :g5, :a5)] +
+  head + [bn.(:a5, :c6, :f5, :g5, :as5), bn.(:a5, :c6, :f5, :g5, :d6),
+    bn.(:a5, :g5, :e5, :cs5, :a4)]
+end
+
+# bright lead: tri + bell, short and bouncy
+define :ts_lead do |n, len, cutoff|
+  ns = n.is_a?(Array) ? n : [n]
+  ns.each do |x|
+    synth :tri, note: x, attack: 0.01, sustain: len * 0.35, release: len * 0.4,
+      cutoff: cutoff, amp: 0.55
+    synth :square, note: x, attack: 0.01, sustain: len * 0.3, release: len * 0.3,
+      cutoff: cutoff - 15, amp: 0.15
+    synth :pretty_bell, note: x, release: [len * 1.5, 2].min, amp: 0.22
+  end
+end
+
+# [1] kick (shuffle bounce: beat 1, beat 3, last triplet of beat 3)
+live_loop :ts_kick, sync: :ts_clock do
+  # stop
+  pattern = [1,0,0, 0,0,0, 1,0,1, 0,0,0]
+  12.times do |i|
+    if pattern[i] == 1
+      vj :kick
+      sample :bd_tek, amp: 1.0, cutoff: 100
+    end
+    sleep 1.0 / 3
+  end
+end
+
+# [2] snare + clap on 2 and 4
+live_loop :ts_snare, sync: :ts_clock do
+  # stop
+  with_fx :reverb, room: 0.4, mix: 0.2 do
+    4.times do |b|
+      if b.odd?
+        vj :snare
+        sample :sn_dolf, amp: 0.5
+        sample :perc_snap, amp: 0.4
+      end
+      sleep 1
+    end
+  end
+end
+
+# [3] shuffle hats (triplet 1 and 3 of every beat) + shaker
+live_loop :ts_hat, sync: :ts_clock do
+  # stop
+  12.times do |i|
+    if i % 3 != 1
+      vj :hat, 0.5 if i % 3 == 2
+      sample :drum_cymbal_closed, amp: (i % 3 == 0 ? 0.2 : 0.14), rate: 1.3,
+        sustain: 0, release: 0.04, pan: (i % 3 == 0 ? -0.3 : 0.3)
+    end
+    sample :drum_cymbal_open, amp: 0.12, rate: 1.5, finish: 0.2 if i == 11
+    sleep 1.0 / 3
+  end
+end
+
+# [4] piano chord bounce (beat + shuffle offbeat)
+live_loop :ts_keys, sync: :ts_clock do
+  # stop
+  keys_vel = 0.5
+  c = ts_chords[tick(:ts_keys_bar) % ts_len]
+  with_fx :reverb, room: 0.6, mix: 0.25 do
+    4.times do |b|
+      synth :piano, notes: c, vel: keys_vel, sustain: 0.2, release: 0.3, amp: 0.4
+      sleep 2.0 / 3
+      synth :piano, notes: c, vel: keys_vel * 0.8, sustain: 0.1, release: 0.2, amp: 0.32
+      sleep 1.0 / 3
+    end
+  end
+end
+
+# [5] soft pad under everything
+live_loop :ts_pad, sync: :ts_clock do
+  # stop
+  pad_cutoff = 85
+  c = ts_chords[tick(:ts_pad_bar) % ts_len]
+  synth :blade, notes: c, attack: 0.5, sustain: 2.8, release: 0.8,
+    cutoff: pad_cutoff, amp: 0.08
+  sleep 4
+end
+
+# [6] bouncing bass (root on the beat, octave on the shuffle note)
+live_loop :ts_bass, sync: :ts_clock do
+  # stop
+  rt = ts_roots[tick(:ts_bass_bar) % ts_len]
+  4.times do |b|
+    r = note(rt.is_a?(Array) ? rt[b] : rt) + 12
+    synth :fm, note: r, divisor: 2, depth: 1, attack: 0.01, sustain: 0.3,
+      release: 0.15, amp: 0.55
+    sleep 2.0 / 3
+    synth :fm, note: (b == 3 && !rt.is_a?(Array) ? r + 7 : r + 12), divisor: 2, depth: 1,
+      attack: 0.01, sustain: 0.1, release: 0.1, amp: 0.35
+    sleep 1.0 / 3
+  end
+end
+
+# [7] glockenspiel triplet arp (two octaves up, above the melody)
+live_loop :ts_arp, sync: :ts_clock do
+  # stop
+  c = ts_chords[tick(:ts_arp_bar) % ts_len].map { |n| note(n) + 24 }
+  12.times do |i|
+    synth :pluck, note: c[[0, 2, 4, 3, 1, 2][i % 6] % c.size], release: 0.2,
+      coef: 0.3, amp: 0.25, pan: Math.sin(i * 0.7) * 0.6
+    sleep 1.0 / 3
+  end
+end
+
+# [8] main melody
+live_loop :ts_melody, sync: :ts_clock do
+  # stop
+  melody_octave = 0
+  lead_cutoff = 105
+  bar = tick(:ts_mel) % ts_len
+  current = ts_melody_bars[bar]
+  # mrt vj: next station every 4 bars; Tamsui theme = red line, Bannan = blue line
+  if bar % 4 == 0
+    vj :station
+    vj :line, (bar < 16 ? 0 : 1)
+  end
+  with_fx :reverb, room: 0.6, mix: 0.18 do
+    with_fx :echo, phase: 2.0 / 3, decay: 1.5, mix: 0.08 do
+      current.each do |n, len|
+        x = n.is_a?(Array) ? n.map { |m| note(m) + 12 * melody_octave } : note(n) + 12 * melody_octave
+        ts_lead x, len, lead_cutoff
+        sleep len
+      end
+    end
+  end
+end

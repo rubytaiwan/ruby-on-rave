@@ -1,0 +1,68 @@
+use_bpm 95
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :r_bar_clock do
+  bar = tick(:r_clock_bar)
+  puts "Reggaeton bar #{bar + 1}"
+  sleep 2
+  set :r_bar, bar + 1
+  sleep 2
+end
+
+# [1] dembow kick
+live_loop :r_kick, sync: :r_bar_clock do
+  # stop
+
+  pattern = [1,0,0,0, 0,0,1,0,
+             1,0,0,0, 0,0,1,0]
+
+  16.times do |i|
+    if pattern[i] == 1
+      vj :kick
+      sample :bd_808, amp: 2.0
+      sample :bd_tek, amp: 0.5
+    end
+    sleep 0.25
+  end
+end
+
+# [2] dembow snare
+live_loop :r_snare, sync: :r_bar_clock do
+  # stop
+
+  pattern = [0,0,0,1, 0,0,1,0,
+             0,0,0,1, 0,0,1,0]
+
+  16.times do |i|
+    if pattern[i] == 1
+      vj :snare
+      synth :sc808_snare, amp: 0.9, mix: 0.65
+      sample :drum_snare_soft, amp: 0.2, rate: 1.15, cutoff: 100
+    end
+    sleep 0.25
+  end
+end
+
+# [3] hi-hat
+live_loop :r_hat, sync: :r_bar_clock do
+  # stop
+
+  16.times do |i|
+    vj :hat, 0.6 if i.odd?
+    sample :drum_cymbal_closed,
+      amp: (i % 2 == 1 ? 0.35 : 0.15),
+      rate: 1.2,
+      sustain: 0,
+      release: 0.03,
+      pan: (i.even? ? -0.25 : 0.25)
+    sleep 0.25
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/reggaeton/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/reggaeton/3_lead.pi"

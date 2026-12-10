@@ -1,0 +1,101 @@
+use_bpm 130
+
+# [7] arp
+live_loop :tr_arp, sync: :tr_bar_clock do
+  # stop
+
+  arp_cutoff = 115
+  use_synth :saw
+  chords = [
+    chord(:a3, :minor, num_octaves: 2),
+    chord(:f3, :major, num_octaves: 2),
+    chord(:c4, :major, num_octaves: 2),
+    chord(:g3, :major, num_octaves: 2)
+  ]
+  c = chords[(get[:tr_bar] || 0) % 4]
+  arp_order = [0, 1, 2, 3, 2, 1, 0, 1]*2
+
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.25 do
+    with_fx :lpf, cutoff: arp_cutoff do
+      arp_order.each_with_index do |i, step|
+        play c[i], release: 0.12, amp: 0.3 unless TR_GAP and step >= 12
+        sleep 0.25
+      end
+    end
+  end
+end
+
+# [8] descending arp
+live_loop :tr_arp_down, sync: :tr_bar_clock do
+  stop
+
+  arp_down_cutoff = 90
+  arp_down_amp = 0.15
+  use_synth :dsaw
+  bars = [
+    [:e6, :c6, :a5, :e5,  :e6, :c6, :a5, :e5],
+    [:c6, :a5, :f5, :c5,  :g6, :c6, :f6, :a5],
+    [:e6, :c6, :g5, :e5,  :e6, :c6, :g5, :e5],
+    # [:d6, :b5, :g5, :d5,  :a6, :d6, :g6, :b5]  # G
+    [:d6, :b5, :g5, :d5,  :d6, :b5, :g5, :d5]
+  ]
+  current_bar = bars[(get[:tr_bar] || 0) % 4]
+
+  with_fx :reverb, room: 0.85, mix: 0.4 do
+    with_fx :echo, phase: 0.75, decay: 3, mix: 0.25 do
+      current_bar.each do |n|
+        play note(n) - 0.1, attack: 0.01, sustain: 0.3, release: 0.3, cutoff: arp_down_cutoff, amp: arp_down_amp, pan: -0.7
+        play note(n) + 0.1, attack: 0.01, sustain: 0.3, release: 0.3, cutoff: arp_down_cutoff, amp: arp_down_amp, pan: 0.7
+        sleep 0.5
+      end
+    end
+  end
+end
+
+# chorus bars
+define :tr_lead_bars do
+  [
+    [[:e5, 0.75], [:e5, 0.75], [:a5, 0.5], [:g5, 1], [:e5, 1]],
+
+    [[:c5, 0.75], [:f5, 0.75], [:a5, 0.5], [:g5, 1], [:f5, 1]],
+
+    [[:e5, 0.75], [:g5, 0.75], [:c6, 0.5], [:b5, 1], [:g5, 1]],
+
+    [[:d5, 0.75], [:g5, 0.75], [:b5, 0.5], [:a5, 1.5], [:r, 0.5]]
+  ]
+end
+
+# verse bars
+define :tr_verse_bars do
+  [
+    [[:a4, 1.5], [:c5, 0.5], [:b4, 0.5], [:a4, 0.5], [:e4, 1]],
+    [[:f4, 1],   [:a4, 0.5], [:c5, 1],   [:b4, 0.5], [:a4, 1]],
+    [[:g4, 1],   [:c5, 0.5], [:e5, 1],   [:d5, 0.5], [:c5, 1]],
+    [[:b4, 1.5], [:d5, 0.5], [:b4, 1],   [:r, 1]],
+    [[:a4, 1.5], [:c5, 0.5], [:e5, 1],   [:d5, 0.5], [:c5, 0.5]],
+    [[:c5, 1],   [:f5, 1],   [:e5, 0.5], [:d5, 0.5], [:c5, 1]],
+    [[:e5, 1.5], [:d5, 0.5], [:c5, 1],   [:g4, 1]],
+    [[:b4, 1],   [:c5, 0.5], [:d5, 2],   [:r, 0.5]]
+  ]
+end
+
+# [9] blade melody
+live_loop :tr_verse, sync: :tr_bar_clock do
+  # stop
+
+  melody = :chorus
+  verse_cutoff = 90
+  verse_amp = 1
+  use_synth :blade
+  bars = (melody == :chorus ? tr_lead_bars : tr_verse_bars)
+  current_bar = bars[(get[:tr_bar] || 0) % bars.length]
+
+  with_fx :reverb, room: 0.85, mix: 0.45 do
+    with_fx :echo, phase: 0.75, decay: 3, mix: 0.2 do
+      current_bar.each do |n, dur|
+        play n, attack: 0.05, sustain: dur * 0.7, release: dur * 0.3, cutoff: verse_cutoff, amp: verse_amp unless n == :r
+        sleep dur
+      end
+    end
+  end
+end

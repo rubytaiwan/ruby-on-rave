@@ -1,0 +1,28 @@
+use_bpm 72
+
+# melody
+define :lp_melody_bars do
+  [
+    [[:r, 1], [:e5, 1], [:g5, 0.5], [:e5, 1.5]],
+    [[:r, 1], [:f5, 1], [:e5, 0.5], [:d5, 1.5]],
+    [[:r, 1], [:d5, 1], [:e5, 0.5], [:b4, 1.5]],
+    [[:c5, 2], [:r, 2]]
+  ]
+end
+
+with_fx :reverb, room: 0.8, mix: 0.4 do
+  # [8] celesta melody
+  live_loop :lp_celesta, sync: :lp_bar_clock do
+    # stop
+
+    celesta_amp = 0.06
+    lp_melody_bars[lp_bar % 4].each do |n, d|
+      unless n == :r
+        time_warp 0.02 do
+          synth :pretty_bell, note: note(n) + 12, amp: celesta_amp, attack: 0, release: 1.2
+        end
+      end
+      sleep d
+    end
+  end
+end

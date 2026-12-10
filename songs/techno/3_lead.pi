@@ -1,0 +1,38 @@
+use_bpm 130
+
+# lead bars
+define :te_lead_bars do
+  [
+    [:c5, :r, :ab4, :c5,
+     :r, :f5, :c5, :r],
+
+    [:c5, :r, :ab4, :c5,
+     :r, :g5, :f5, :r],
+
+    [:c5, :r, :ab4, :c5,
+     :r, :f5, :c5, :r],
+
+    [:bb4, :r, :g4, :bb4,
+     :r, :eb5, :bb4, :r]
+  ]
+end
+
+# [8] hypnotic lead
+live_loop :te_lead, sync: :te_bar_clock do
+  # stop
+
+  lead_cutoff = 90
+  use_synth :pulse
+  current_bar = te_lead_bars[(get[:te_bar] || 0) % 4]
+
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
+    with_fx :lpf, cutoff: lead_cutoff do
+      current_bar.each do |n|
+        play n, release: 0.2, pulse_width: 0.3, amp: 0.6
+        play note(n)+7, release: 0.2, pulse_widdth: 0.3, amp: 0.6
+        play note(n)+12, release: 0.2, pulse_widdth: 0.3, amp: 0.6
+        sleep 0.5
+      end
+    end
+  end
+end

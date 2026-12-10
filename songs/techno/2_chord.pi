@@ -1,0 +1,48 @@
+use_bpm 130
+
+# [5] acid bass
+live_loop :te_acid, sync: :te_bar_clock do
+  # stop
+
+  acid_cutoff = 70
+  use_synth :tb303
+  pattern = [:f2, :r, :f2, :c3,   :f2, :ab2, :r, :bb2,
+             :f2, :f3, :r, :eb3,  :c3, :f2, :ab2, :c3]
+
+  shift = [0, 0, 0, -2][(get[:te_bar] || 0) % 4]
+
+  16.times do |i|
+    n = pattern[i]
+    play note(n) + shift, release: 0.18, cutoff: [acid_cutoff + i * 2, 130].min, res: 0.85, amp: 0.8 unless n == :r
+    sleep 0.25
+  end
+end
+
+# [6] dub stab
+live_loop :te_stab, sync: :te_bar_clock do
+  # stop
+
+  use_synth :prophet
+  chords = [chord(:f3, :minor7), chord(:f3, :minor7), chord(:f3, :minor7), chord(:eb3, :major)]
+  c = chords[(get[:te_bar] || 0) % 4]
+
+  with_fx :reverb, room: 0.8, mix: 0.4 do
+    with_fx :echo, phase: 0.75, decay: 4, mix: 0.45 do
+      sleep 0.75
+      play c, release: 0.2, cutoff: 85, amp: 0.8
+
+      sleep 2
+      play c, release: 0.2, cutoff: 75, amp: 0.7
+      sleep 1.25
+    end
+  end
+end
+
+# [7] drone
+live_loop :te_drone, sync: :te_bar_clock do
+  stop
+
+  use_synth :dark_ambience
+  play :f2, attack: 4, sustain: 24, release: 4, amp: 0.8
+  sleep 32
+end

@@ -1,0 +1,103 @@
+use_bpm 100
+
+# vj osc
+define :vj do |event, vel = 1.0|
+  osc_send "127.0.0.1", 4561, "/#{event}", vel
+end
+
+# clock
+live_loop :sw_bar_clock do
+  bar = tick(:sw_clock_bar)
+  puts "Synthwave bar #{bar + 1}"
+  sleep 2
+  set :sw_bar, bar + 1
+  sleep 2
+end
+
+define :sw_bar do
+  get[:sw_bar] || 0
+end
+
+# gated reverb
+define :sw_gated do |hits, gate = 0.3|
+  in_thread do
+    with_fx :level, amp: 1 do |g|
+      with_fx :reverb, room: 1, damp: 0.2, mix: 0.6 do
+        hits.each { |s, a, r| sample s, amp: a, rate: (r || 1) }
+      end
+      sleep gate
+      control g, amp: 0, amp_slide: 0.03
+      sleep 0.05
+    end
+  end
+end
+
+# tom fill
+define :sw_fill do
+  [[:drum_tom_hi_hard, 1.2], [:drum_tom_hi_hard, 1.1],
+   [:drum_tom_mid_hard, 1.0], [:drum_tom_mid_hard, 0.95],
+   [:drum_tom_lo_hard, 0.9], [:drum_tom_lo_hard, 0.85],
+   [:drum_tom_lo_hard, 0.75], [:drum_tom_lo_hard, 0.7]].each do |t, r|
+    vj :snare, 0.6
+    sw_gated [[t, 1.0, r]], 0.2
+    sleep 0.25
+  end
+end
+
+# [1] four-floor kick
+live_loop :sw_kick, sync: :sw_bar_clock do
+  # stop
+
+  4.times do
+    vj :kick
+    sample :bd_haus, amp: 1.2
+    sample :bd_808, amp: 0.8
+    sleep 1
+  end
+end
+
+# [2] gated snare
+live_loop :sw_snare, sync: :sw_bar_clock do
+  # stop
+
+  snare_gate = 0.3
+  fill_every_8 = true
+  fill = fill_every_8 && (sw_bar % 8 == 7)
+
+  sleep 1
+  vj :snare
+  sw_gated [[:sn_dolf, 0.9], [:drum_snare_hard, 0.5], [:perc_snap, 0.4]], snare_gate
+  sleep 1
+
+  if fill
+    sw_fill
+  else
+    sleep 1
+    vj :snare
+    sw_gated [[:sn_dolf, 0.9], [:drum_snare_hard, 0.5], [:perc_snap, 0.4]], snare_gate
+    sleep 1
+  end
+end
+
+# [3] hi-hat
+live_loop :sw_hat, sync: :sw_bar_clock do
+  # stop
+
+  open_hat = false
+  16.times do |i|
+    if i % 4 == 2
+      vj :hat, 0.6
+      if open_hat
+        sample :drum_cymbal_open, amp: 0.25, sustain: 0, release: 0.2
+      else
+        sample :drum_cymbal_closed, amp: 0.35, release: 0.05
+      end
+    else
+      sample :drum_cymbal_closed, amp: (i.even? ? 0.18 : 0.08), release: 0.03
+    end
+    sleep 0.25
+  end
+end
+
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/synthwave/2_chord.pi"
+run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/synthwave/3_lead.pi"

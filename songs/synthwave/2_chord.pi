@@ -1,0 +1,76 @@
+use_bpm 100
+
+# chords
+define :sw_chords do
+  [
+    [:g3, :a3, :c4, :e4],
+    [:f3, :a3, :c4, :e4],
+    [:g3, :c4, :d4, :e4],
+    [:g3, :b3, :d4, :g4]
+  ]
+end
+
+# bass roots
+define :sw_roots do
+  [:a1, :f1, :c2, :g1]
+end
+
+# arp notes
+define :sw_arp_notes do
+  [
+    [:a4, :c5, :e5, :a5],
+    [:f4, :a4, :c5, :f5],
+    [:g4, :c5, :e5, :g5],
+    [:g4, :b4, :d5, :g5]
+  ]
+end
+
+# [4] dsaw pad
+with_fx :reverb, room: 0.9, damp: 0.4, mix: 0.5 do
+  live_loop :sw_pad, sync: :sw_bar_clock do
+    # stop
+
+    pad_cutoff = 85
+    c = sw_chords[sw_bar % 4]
+    synth :dsaw, notes: c, detune: 0.12, cutoff: pad_cutoff,
+      attack: 0.4, sustain: 3, release: 1, amp: 0.25
+    sleep 4
+  end
+end
+
+# [5] pulsing bass
+live_loop :sw_bass, sync: :sw_bar_clock do
+  # stop
+
+  bass_cutoff = 75
+  r = note(sw_roots[sw_bar % 4]) + 12
+  duck = [0.25, 0.5, 0.7, 0.55]
+
+  use_synth :saw
+  16.times do |i|
+    n = (i % 4 == 2) ? r + 12 : r
+    play n, amp: duck[i % 4] * 0.7, cutoff: bass_cutoff, attack: 0, release: 0.18
+    play r - 12, amp: 0.4, release: 0.9 if i % 4 == 0
+    sleep 0.25
+  end
+end
+
+# [6] neon arp
+with_fx :echo, phase: 0.75, decay: 3, mix: 0.35 do
+  with_fx :reverb, room: 0.7, mix: 0.3 do
+    live_loop :sw_arp, sync: :sw_bar_clock do
+      # stop
+
+      arp_cutoff = 95
+      arp_order = [0, 1, 2, 3, 2, 1, 2, 3]
+      ns = sw_arp_notes[sw_bar % 4]
+
+      use_synth :pulse
+      16.times do |i|
+        play ns[arp_order[i % arp_order.length]], pulse_width: 0.25,
+          cutoff: arp_cutoff, release: 0.12, amp: (i % 4 == 0 ? 0.3 : 0.2), pan: 0.3
+        sleep 0.25
+      end
+    end
+  end
+end
