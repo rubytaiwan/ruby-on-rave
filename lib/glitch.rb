@@ -1,7 +1,7 @@
 # Global digital-glitch post effect, triggered by the /glitch OSC event for every style.
 # Intensity jumps to the event's velocity and decays within a few frames; every frame re-rolls the damage.
 #   pixel styles (VJ.pixels): torn rows sliding sideways, an RGB-split band, corrupted blocks, scan lines
-#   text styles (perlin, flash): torn rows plus blocks of colored static drawn over the frame
+#   text styles (anything not drawn through VJ.pixels): torn rows plus blocks of colored static drawn over the frame
 module VJ
   module Glitch
     DECAY = 0.65
