@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # Terminal VJ runner: receives OSC from Sonic Pi and drives a swappable visual style.
-#   ruby vj.rb [style]      # style = file name in styles/ (default: perlin); Ctrl-C to quit
-#   VJ_PORT=4561 VJ_DEBUG=1 ruby vj.rb flash
+#   ruby vj.rb [style]      # style = file name in styles/ (default: gem_spin); Ctrl-C to quit
+#   VJ_PORT=4561 VJ_DEBUG=1 ruby vj.rb gem
 #   VJ_LOG=/tmp/vj.log ruby vj.rb storm   # timing stats once a second, to find out why frames stutter
 #
 # A style is a class inheriting VJ::Style, in styles/<name>.rb:
@@ -284,4 +284,4 @@ module VJ
   end
 end
 
-VJ.run(ARGV[0] || 'perlin') if $PROGRAM_NAME == __FILE__
+VJ.run(ARGV[0] || 'gem_spin') if $PROGRAM_NAME == __FILE__
