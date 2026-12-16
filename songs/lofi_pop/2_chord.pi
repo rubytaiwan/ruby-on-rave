@@ -131,7 +131,7 @@ with_fx :reverb, room: 0.6, damp: 0.5, mix: 0.35 do
         vol = (i == 0) ? 1.8 : rrand(1.4, 1.6)
         time_warp (i.odd? ? SWING : 0) + rrand(0, 0.015) do
           synth :pluck, note: v[k], amp: vol, coef: 0.35, pluck_decay: 15,
-            noise_amp: 0.1, release: 2.5, pan: 0.3
+            noise_amp: 0.1, release: 2.5, pan: -0.3
         end
         sleep 0.5
       end

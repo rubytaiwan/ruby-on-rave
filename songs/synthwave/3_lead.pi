@@ -1,7 +1,21 @@
 use_bpm 100
 
-# melody
-define :sw_melody_bars do
+# verse melody: lower, sparse, syncopated; ends on D to lead into the chorus
+define :sw_verse_bars do
+  [
+    [[:r, 0.5], [:e5, 0.5], [:e5, 0.5], [:d5, 0.5], [:c5, 1], [:a4, 1]],
+    [[:r, 0.5], [:a4, 0.5], [:c5, 0.5], [:a4, 0.5], [:e5, 2]],
+    [[:r, 0.5], [:g4, 0.5], [:c5, 0.5], [:d5, 0.5], [:e5, 1], [:d5, 1]],
+    [[:d5, 1.5], [:b4, 0.5], [:g4, 1], [:r, 1]],
+    [[:r, 0.5], [:e5, 0.5], [:e5, 0.5], [:d5, 0.5], [:e5, 1], [:g5, 1]],
+    [[:a5, 1.5], [:g5, 0.5], [:e5, 1], [:c5, 1]],
+    [[:r, 0.5], [:c5, 0.5], [:d5, 0.5], [:e5, 0.5], [:g5, 1], [:e5, 1]],
+    [[:d5, 3], [:r, 1]]
+  ]
+end
+
+# chorus melody
+define :sw_chorus_bars do
   [
     [[:e5, 1], [:a5, 1], [:g5, 0.5], [:e5, 1.5]],
     [[:c5, 0.5], [:d5, 0.5], [:e5, 1], [:c5, 1], [:a4, 1]],
@@ -38,17 +52,35 @@ define :sw_sax do |m, d, amp, cutoff|
   end
 end
 
-# [7] sax lead
+# [7] verse sax (drier than the chorus so it sits up front)
+with_fx :reverb, room: 0.8, mix: 0.25 do
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.12 do
+    live_loop :sw_verse, sync: :sw_bar_clock do
+      stop
+
+      verse_cutoff = 100
+      verse_octave = 0
+      verse_amp = 0.6
+
+      sw_verse_bars[sw_bar % 8].each do |n, d|
+        sw_sax note(n) + verse_octave, d, verse_amp, verse_cutoff unless n == :r
+        sleep d
+      end
+    end
+  end
+end
+
+# [8] chorus sax lead
 with_fx :reverb, room: 0.8, mix: 0.35 do
   with_fx :echo, phase: 0.75, decay: 2, mix: 0.18 do
     live_loop :sw_lead, sync: :sw_bar_clock do
       # stop
 
       sax_cutoff = 95
-      lead_octave = -12
+      lead_octave = 0
       lead_amp = 0.45
 
-      sw_melody_bars[sw_bar % 8].each do |n, d|
+      sw_chorus_bars[sw_bar % 8].each do |n, d|
         sw_sax note(n) + lead_octave, d, lead_amp, sax_cutoff unless n == :r
         sleep d
       end

@@ -14,53 +14,56 @@ live_loop :te_bar_clock do
   sleep 2
 end
 
-# impact
+# impact (one-shot, trigger by hand)
 define :te_impact do
   with_fx :reverb, room: 1, mix: 0.5 do
-    with_fx :lpf, cutoff: 80 do
-      vj :kick, 2.0
-      sample :bd_boom, amp: 1.5
-    end
+    vj :kick, 2.0
+    sample :bd_boom, amp: 1.5, cutoff: 80
   end
 end
 
-# [1] rumble kick
+# [1] kick
 live_loop :te_kick, sync: :te_bar_clock do
   # stop
 
   4.times do
     vj :kick
-    with_fx :lpf, cutoff: 100 do
-      sample :bd_tek, amp: 1.6
-    end
-
-    with_fx :lpf, cutoff: 60 do
-      with_fx :reverb, room: 1, mix: 0.7 do
-        sample :bd_klub, amp: 0.6
-      end
-    end
+    sample :bd_tek, amp: 1.6, cutoff: 100
     sleep 1
   end
 end
 
-# [2] clap
-live_loop :te_clap, sync: :te_bar_clock do
-  # stop
+# [2] rumble (reverb outside the loop so the tail rolls into the next beat)
+with_fx :lpf, cutoff: 60 do
+  with_fx :reverb, room: 1, mix: 0.7 do
+    live_loop :te_rumble, sync: :te_bar_clock do
+      # stop
 
-  with_fx :lpf, cutoff: 120 do
-    with_fx :reverb, room: 0.8, mix: 0.3 do
-      2.times do
-        sleep 1
-        vj :snare
-        sample :sn_dolf, amp: 0.4
-        sample :perc_snap, amp: 0.6
+      rumble_amp = 0.6
+      4.times do
+        sample :bd_klub, amp: rumble_amp
         sleep 1
       end
     end
   end
 end
 
-# [3] hi-hat
+# [3] clap
+with_fx :reverb, room: 0.8, mix: 0.3 do
+  live_loop :te_clap, sync: :te_bar_clock do
+    # stop
+
+    2.times do
+      sleep 1
+      vj :snare
+      sample :sn_dolf, amp: 0.4, cutoff: 120
+      sample :perc_snap, amp: 0.6, cutoff: 120
+      sleep 1
+    end
+  end
+end
+
+# [4] hi-hat
 live_loop :te_hat, sync: :te_bar_clock do
   # stop
 
@@ -72,14 +75,14 @@ live_loop :te_hat, sync: :te_bar_clock do
   end
 end
 
-# [4] euclidean perc
-live_loop :te_perc, sync: :te_bar_clock do
-  # stop
+# [5] euclidean perc
+with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
+  live_loop :te_perc, sync: :te_bar_clock do
+    # stop
 
-  perc_hits = 5
-  pattern = spread(perc_hits, 16)
+    perc_hits = 5
+    pattern = spread(perc_hits, 16)
 
-  with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
     16.times do |i|
       sample :elec_wood, amp: 0.4, rate: 1.5, pan: rrand(-0.5, 0.5) if pattern[i]
       sleep 0.25
@@ -87,5 +90,6 @@ live_loop :te_perc, sync: :te_bar_clock do
   end
 end
 
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/techno/2_chord.pi"
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/techno/3_lead.pi"
+dir = "~/Desktop/ruby-on-rave/songs/techno"
+run_file "#{dir}/2_chord.pi"
+run_file "#{dir}/3_lead.pi"

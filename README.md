@@ -36,7 +36,7 @@ ruby vj.rb gem_spin      # 風格名稱見下表;不給名稱預設 perlin;Ctrl-
 
 ### 4. 播放 `songs/` 裡的歌
 
-- **單檔的歌**(例如 `songs/family_mart/family_mart.pi`):開檔按 Run 即可。
+- **單檔的歌**(例如 `songs/the_new_and_the_past_family/the_new_and_the_past_family.pi`):開檔按 Run 即可。
 - **分成多個檔案的歌**(`1_rhythm.pi`、`2_chord.pi`、`3_lead.pi`…):依編號順序,每個檔案各開一次、各按一次 Run。`1_rhythm.pi` 裡有節拍時鐘,其他檔案的 loop 會等它對齊,所以一定要先跑 `1_rhythm.pi`。VJ 的 OSC 也是由 `1_rhythm.pi` 送出。
 - 每首歌的 `song_meta.md` 寫了 BPM、段落結構、現場操作方式(把 loop 裡 `stop` 前面的 `#` 加上或拿掉再按 Run),以及搭配的 VJ 風格:
 
@@ -45,7 +45,11 @@ ruby vj.rb gem_spin      # 風格名稱見下表;不給名稱預設 perlin;Ctrl-
 | `songs/synthwave` | `ruby vj.rb synthwave` |
 | `songs/lofi_pop` | `ruby vj.rb christmas` |
 | `songs/maze_in_tpe_main_station` | `ruby vj.rb mrt` |
-| `songs/family_mart` | `ruby vj.rb family_mart` |
+| `songs/the_new_and_the_past_family` | `ruby vj.rb family_mart` |
+| `songs/techno` | `ruby vj.rb techno` |
+| `songs/trance` | `ruby vj.rb trance` |
+| `songs/dnb` | `ruby vj.rb dnb` |
+| `songs/wdta_remix` | `ruby vj.rb wdta` |
 
   其他有送 OSC 的歌可以搭任何一個風格。`songs/tutorial.pi` 和 `songs/ambient/sacred_ambient.pi` 沒有送 OSC,只有聲音、畫面不會反應。
 
@@ -89,7 +93,11 @@ songs/<歌名>/         完整的歌:一或多個 .pi,加上說明編曲與現�
 | `synthwave` | 像素 / 3D | 80 年代 Outrun 風格的夕陽公路:紫到粉紅的漸層夜空和星星,一顆黃橘粉漸層的復古太陽,下半部被橫條切開、條紋慢慢往下飄;兩側是霓虹青色稜線的山,山上有淡淡的等高線;地面是往地平線延伸的洋紅色透視網格,遠處融進粉紅色的霧;中間一台從後面看的跑車在網格上開,車道輕輕左右飄。搭配 `songs/synthwave` | 網格往前衝一下、線條變亮,車子顛一下 | 剎車燈亮起、周圍暈開紅光,太陽同時閃一下 | 隨機幾顆星星閃出小十字 |
 | `christmas` | 像素 | 聖誕夜溫馨的客廳,電影感的 lofi 畫面:左邊坐著一隻戴聖誕帽的德國牧羊犬幼犬(黃褐色毛、披風般的黑色背鞍、黑色口鼻和額頭紋路、大立耳),右邊坐著一隻戴紅項圈和金鈴鐺的黑貓(黃綠色大眼睛、白鬍鬚),兩隻在中間的針織圓地毯上把紅色毛線球推來推去,毛線球後面拖著一條毛線,兩隻的眼睛都會跟著球轉。後牆中間是聖誕樹,樹下堆著包裝好的禮物;左邊有下雪的窗戶,右邊有花圈,上面掛著燈串。牆和樹在淺景深裡是模糊的,燈是圓形散景光點;動物畫得比房間大一些好看清楚臉,動物、禮物、地毯和毛線是清楚的貼紙風格(蠟筆線條、抗鋸齒),主光是中間聖誕樹的暖光,整張再加暗角和底片顆粒。平時兩隻會呼吸眨眼、狗尾巴搖、貓尾巴晃。搭配 `songs/lofi_pop` | 狗點頭吐舌頭、尾巴搖得更用力,貓跟著點頭、鈴鐺閃一下,聖誕樹和燈串變亮 | 拿著毛線球的那隻伸手把球拍過去,球一路滾、彈到對面,另一隻伸手接住,開心地瞇起眼睛(狗還會吐舌頭搖尾巴);接球時再來一下 snare 會直接拍回去 | 聖誕樹上隨機幾顆燈閃亮,窗外星星閃一下 |
 | `mrt` | 像素 | 台北捷運側面:上方是車廂內的路線圖(線別標誌 R / BL、站名、12 個站、台北車站的轉乘記號、黃色列車位置),下方是銀色列車在隧道裡跑,車身有線別色帶,亮著的車窗裡坐著乘客,上方日光燈往後流過,下方是鐵軌和枕木。`/station` 進站:列車減速停在磁磚月台(掛著站名牌),開門、關門再開走;`/line 0/1` 切換淡水信義線(紅)/ 板南線(藍),換線時在台北車站轉乘。沒收到 `/station` 時每 16 個 kick 自動進站。搭配 `songs/maze_in_tpe_main_station` | 加速、燈光拉長變亮,車身彈一下,乘客點頭 | 車門燈閃爍,路線圖上目前這站發出一圈光 | 車輪噴出火花 |
-| `family_mart` | 像素 | 台灣街角便利商店的夜晚,可愛像素風:公寓一樓的店面(樓上有鐵窗、冷氣機、頂樓水塔),招牌是綠白藍條紋加 OPEN 24H,透明玻璃後面是飲料冰箱、零食貨架、櫃台後的店員和冒煙的關東煮鍋,中間是自動門;隔壁店家鐵捲門拉下,門口坐著一隻橘貓,路上偶爾有機車騎過。`/chime` 自動門打開、飄出音符、一位客人提著袋子走出來;沒收到 `/chime` 時每 16 個 kick 自動有客人出來。搭配 `songs/family_mart` | 貨架上的零食輪流跳一下,天花板燈和騎樓地面的光變亮,店員和貓點頭 | 玻璃上掃過一道反光,招牌條紋閃亮 | 招牌附近冒出小星星 |
+| `family_mart` | 像素 | 台灣街角便利商店的夜晚,可愛像素風:公寓一樓的店面(樓上有鐵窗、冷氣機、頂樓水塔),招牌是綠白藍條紋加 OPEN 24H,透明玻璃後面是飲料冰箱、零食貨架、櫃台後的店員和冒煙的關東煮鍋,中間是自動門;隔壁店家鐵捲門拉下,門口坐著一隻橘貓,路上偶爾有機車騎過。`/chime` 自動門打開、飄出音符、一位客人提著袋子走出來;沒收到 `/chime` 時每 16 個 kick 自動有客人出來。搭配 `songs/the_new_and_the_past_family` | 貨架上的零食輪流跳一下,天花板燈和騎樓地面的光變亮,店員和貓點頭 | 玻璃上掃過一道反光,招牌條紋閃亮 | 招牌附近冒出小星星 |
+| `techno` | 像素 / 3D | 凌晨四點的柏林混凝土地下碉堡,一點透視往裡看的長隧道:天花板和兩側牆上一排排紅色燈管(每四根有一根白的)一路延伸到發光的盡頭,煙霧瀰漫;前景是背對鏡頭的人群黑色剪影,頭頂鑲著一圈紅光,一路往霧裡排過去。綠色和白色雷射從遠端兩角、天花板和兩側牆面發射,打到混凝土上有亮點,平常是暗的,只在鼓點時硬切亮起,每次換圖樣或位置:橫向掃過、上下擺動的光片、原地開合的扇形、兩側交叉的 X、平行光束一起滑動。`/kick` 力度 1.5 以上是 impact:全白閃光,一圈白紅色光環沿著隧道衝出來,所有雷射同時打出密集的交叉光網再硬切熄滅,人群舉手。搭配 `songs/techno` | 燈管從遠端往鏡頭一波波亮起,煙霧變亮,人群跟著點頭;雷射亮起幾幀並換圖樣 | 白色閃光,雷射爆亮一下並加上白色光束 | 雷射單幀閃爍,煙霧裡閃出小亮點 |
+| `trance` | 像素 | 雲海上的日出:天空從深藍、紫一路漸層到地平線的洋紅和金色,一顆巨大的太陽坐在雲頂上,光芒緩慢旋轉;三層背光、鑲金邊的積雲以不同速度飄過,暖色光點往上飄,高處還掛著幾顆星。snare roll 會累積能量:越密越強,地平線越燒越亮、光芒轉得越快、光點升得越快越多;roll 結束後第一個 kick 是 drop,能量一次釋放成白金色閃光、從太陽擴散的光環和一陣火花。搭配 `songs/trance` | 太陽脈動、光暈變大,光芒變亮變長,雲邊發亮,一道橫向鏡頭光條閃過 | 累積 build-up 能量(依力度),drop 時釋放 | 星星閃出十字,雲邊冒出小亮點 |
+| `dnb` | 像素 | 夜晚的霓虹叢林:好幾層樹冠、棕櫚、香蕉樹和蕨類以不同速度橫向飄移,後面是被葉子半遮住的淡色月亮;兩個下角是巨大的龜背芋葉片,頂端垂著一圈葉子。蘑菇、花、藤蔓尖端和苔蘚發出青色 / 萊姆綠 / 洋紅色的光,地面有霧,螢火蟲到處飛。174 BPM 很快,所有反應大約 6 到 10 幀內就退掉。搭配 `songs/dnb` | 發光變亮,每顆蘑菇周圍的地面擴散出光環,前景葉片往下一沉,霧氣起漣漪 | 力度 1.0:青白色閃光從隨機一點掃過樹冠,葉緣和葉脈亮起來,葉子和藤蔓晃動;ghost(力度 0.3):隨機一個蘑菇、花或藤蔓尖端閃一下白光 | 幾隻螢火蟲變亮,閃出小星芒 |
+| `wdta` | 像素 | 雨夜的街道側面:兩棟公寓隔著馬路相對,各有一扇亮著燈的陽台窗,窗裡的人影低頭看手機,臉被藍色螢幕照亮;中間是彎月、飄過的雲和遠方天際線,下面有路燈的光錐、紫青色霓虹招牌、粉紅霓虹愛心,濕馬路倒映著所有燈光。平時其中一人偶爾抬頭再低頭,偶爾有車帶著車燈光條開過。搭配 `songs/wdta_remix` | 城市窗戶、天際線和霓虹愛心一起亮一下,路面倒影起漣漪、濺起水圈,兩個人點頭 | 一邊的手機(左右輪流)冒出「…」對話泡泡,螢幕閃一下,泡泡飄到街道中間就碎成光點,訊息永遠到不了對面 | 雨滴反光,星星和幾扇窗戶閃爍 |
 
 所有風格平時都會有基本動態(高光掃過、sine 起伏、noise 流動),不會在沒有事件時完全靜止。
 
@@ -116,7 +124,7 @@ osc_send "127.0.0.1", 4561, "/kick", 1.0   # 第一個參數是力度 0..2,縮�
 | `update` | 推進一幀的狀態 |
 | `render` | 回傳整幀的 ANSI 字串(每列要用 `\e[列;1H` 定位) |
 
-像素類的風格(`gem`、`gems`、`blocks`、`gem_spin`、`veggies`、`space`、`storm`、`christmas`、`synthwave`、`mrt`、`family_mart`)用 `@pw, @ph = VJ.pixel_grid(w, h)` 取得像素格大小,填好 `[r,g,b]` 陣列後回傳 `VJ.pixels(pix, @pw, @ph)` 轉成 ANSI。每個字元格是上下兩個像素(半格字元 `▀`,前景色 = 上、背景色 = 下),所以一個像素 = 1 個字寬 × 半列高(大約是正方形),`pw = w`、`ph = h * 2`。
+像素類的風格(`gem`、`gems`、`blocks`、`gem_spin`、`veggies`、`space`、`storm`、`christmas`、`synthwave`、`mrt`、`family_mart`、`techno`、`trance`、`dnb`、`wdta`)用 `@pw, @ph = VJ.pixel_grid(w, h)` 取得像素格大小,填好 `[r,g,b]` 陣列後回傳 `VJ.pixels(pix, @pw, @ph)` 轉成 ANSI。每個字元格是上下兩個像素(半格字元 `▀`,前景色 = 上、背景色 = 下),所以一個像素 = 1 個字寬 × 半列高(大約是正方形),`pw = w`、`ph = h * 2`。
 
 ## perlin 風格的運作方式與參數
 
@@ -207,7 +215,7 @@ Notes:
 
 ### 4. Play the songs in `songs/`
 
-- **Single-file songs** (e.g. `songs/family_mart/family_mart.pi`): open the file and press Run.
+- **Single-file songs** (e.g. `songs/the_new_and_the_past_family/the_new_and_the_past_family.pi`): open the file and press Run.
 - **Songs split into several files** (`1_rhythm.pi`, `2_chord.pi`, `3_lead.pi`, …): open each file in numbered order and press Run once in each. `1_rhythm.pi` holds the bar clock that the other files' loops sync to, so always run `1_rhythm.pi` first. The VJ OSC messages are also sent from `1_rhythm.pi`.
 - Each song's `song_meta.md` lists the BPM, the song structure, how to perform it live (add or remove the `#` in front of `stop` inside a loop, then press Run), and the matching VJ style:
 
@@ -216,7 +224,11 @@ Notes:
 | `songs/synthwave` | `ruby vj.rb synthwave` |
 | `songs/lofi_pop` | `ruby vj.rb christmas` |
 | `songs/maze_in_tpe_main_station` | `ruby vj.rb mrt` |
-| `songs/family_mart` | `ruby vj.rb family_mart` |
+| `songs/the_new_and_the_past_family` | `ruby vj.rb family_mart` |
+| `songs/techno` | `ruby vj.rb techno` |
+| `songs/trance` | `ruby vj.rb trance` |
+| `songs/dnb` | `ruby vj.rb dnb` |
+| `songs/wdta_remix` | `ruby vj.rb wdta` |
 
   Other songs that send OSC work with any style. `songs/tutorial.pi` and `songs/ambient/sacred_ambient.pi` send no OSC: they make sound only and the visuals won't react.
 
@@ -260,7 +272,11 @@ songs/<song>/        full songs: one or more .pi files plus a song_meta.md on th
 | `synthwave` | Pixel / 3D | An 80s Outrun-style sunset highway: purple-to-pink gradient night sky with stars, a retro yellow-orange-pink gradient sun whose lower half is cut by horizontal stripes that slowly drift down; neon-cyan-ridged mountains on both sides with faint contour lines; a magenta perspective grid stretching to the horizon, fading into pink fog in the distance; a sports car seen from behind drives on the grid in the middle, drifting gently left and right. Pairs with `songs/synthwave` | Grid surges forward with brighter lines, the car bounces | Brake lights come on with a red glow; the sun flashes at the same time | A few random stars twinkle with small crosses |
 | `christmas` | Pixel | A cozy living room on Christmas Eve, cinematic lofi look: on the left sits a German Shepherd puppy in a Santa hat (tan fur, cape-like black saddle, black muzzle and forehead markings, big upright ears); on the right sits a black cat with a red collar and gold bell (big yellow-green eyes, white whiskers). They bat a red ball of yarn back and forth on the round knit rug between them, the ball trailing a strand of yarn, and both pairs of eyes follow the ball. A Christmas tree stands in the middle of the back wall with wrapped presents underneath; a snowy window on the left, a wreath on the right, string lights hanging above. The wall and tree are blurred with shallow depth of field and the lights are round bokeh; the animals are drawn a bit larger than the room so their faces are clear; animals, presents, rug and yarn are crisp sticker-style (crayon outlines, anti-aliased); the key light is the warm glow of the central tree, with vignette and film grain over everything. At rest, both breathe and blink, the dog wags its tail, the cat swishes its tail. Pairs with `songs/lofi_pop` | The dog nods and sticks out its tongue, wagging harder; the cat nods along, its bell flashes; the tree and string lights brighten | Whoever has the yarn ball bats it over; it rolls and bounces to the other side, where the other one reaches out to catch it and squints happily (the dog also sticks out its tongue and wags); another snare right after the catch bats it straight back | Random lights on the tree twinkle, stars outside the window flash |
 | `mrt` | Pixel | Side view of the Taipei MRT: above is the in-car route map (line badge R / BL, station names, 12 stations, transfer mark at Taipei Main Station, yellow train position marker); below, a silver train runs through a tunnel, the car body has a line-colored stripe, passengers sit in the lit windows, fluorescent lights stream past above, rails and sleepers below. `/station` arrives at a station: the train slows and stops at a tiled platform (with a station name sign), doors open, close, and it departs; `/line 0/1` switches between the Tamsui–Xinyi line (red) and the Bannan line (blue), transferring at Taipei Main Station. Without `/station`, it automatically arrives at a station every 16 kicks. Pairs with `songs/maze_in_tpe_main_station` | Accelerates, lights stretch and brighten, the car body bounces, passengers nod | Door lights blink, the current station on the route map pulses a ring of light | Sparks fly from the wheels |
-| `family_mart` | Pixel | A Taiwanese street-corner convenience store at night, cute pixel style: a ground-floor shop in an apartment building (window bars, air conditioners and a rooftop water tank above), a sign with green-white-blue stripes and OPEN 24H; behind the clear glass are drink fridges, snack shelves, a clerk behind the counter and a steaming oden pot, with an automatic door in the middle; the shop next door has its rolling shutter down, an orange cat sits in front of it, and scooters occasionally ride by. `/chime` opens the automatic door, music notes float out and a customer walks out carrying a bag; without `/chime`, a customer comes out automatically every 16 kicks. Pairs with `songs/family_mart` | Snacks on the shelves hop one after another, ceiling lights and the arcade floor brighten, the clerk and cat nod | A reflection sweeps across the glass, sign stripes flash | Little stars pop out near the sign |
+| `family_mart` | Pixel | A Taiwanese street-corner convenience store at night, cute pixel style: a ground-floor shop in an apartment building (window bars, air conditioners and a rooftop water tank above), a sign with green-white-blue stripes and OPEN 24H; behind the clear glass are drink fridges, snack shelves, a clerk behind the counter and a steaming oden pot, with an automatic door in the middle; the shop next door has its rolling shutter down, an orange cat sits in front of it, and scooters occasionally ride by. `/chime` opens the automatic door, music notes float out and a customer walks out carrying a bag; without `/chime`, a customer comes out automatically every 16 kicks. Pairs with `songs/the_new_and_the_past_family` | Snacks on the shelves hop one after another, ceiling lights and the arcade floor brighten, the clerk and cat nod | A reflection sweeps across the glass, sign stripes flash | Little stars pop out near the sign |
+| `techno` | Pixel / 3D | A Berlin concrete bunker at 4 a.m., a long tunnel in one-point perspective: rows of red light tubes (every fourth one white) run across the ceiling and up the walls toward a hazy, glowing far end; in front, a crowd of black silhouettes seen from behind, red light along the tops of their heads, recedes into the fog. Green and white lasers fire from the far corners, the ceiling and both walls, with hot dots where they hit the concrete. They are dark between hits and cut on hard on the beat, each time in a new pattern or position: a horizontal scan, tilting sheets, a fan opening and closing in place, an X from opposite walls, or parallel beams sliding together. `/kick` with velocity 1.5 or more is an impact: a full white strobe, a white-red ring shooting down the tunnel, every laser firing at once in a dense crossing web before a hard cut, and hands going up. Pairs with `songs/techno` | Tubes fire in a wave from the far end toward the camera, the haze brightens, the crowd dips; lasers cut on for a few frames in a new pattern | White strobe, lasers fire a quick bright burst with extra white beams | Single-frame laser flickers, specks sparkle in the haze |
+| `trance` | Pixel | Sunrise above a sea of clouds: a navy-to-violet sky fades into magenta and gold at the horizon, a huge sun sits on the cloud tops with slowly turning god rays, three layers of backlit gold-edged cumulus drift at different speeds, warm light specks float upward and a few last stars hang high up. The snare roll builds energy: the denser it gets, the hotter the horizon burns, the faster the rays spin and the faster and thicker the specks rise; the first kick after the roll is the drop, releasing it all as a white-gold flash, light rings expanding from the sun and a shower of sparks. Pairs with `songs/trance` | The sun pulses and its glow swells, rays brighten and reach further, cloud edges flare, a horizontal lens streak flashes | Adds build-up energy (by velocity), released at the drop | Stars twinkle with a cross, sparkles flicker along cloud edges |
+| `dnb` | Pixel | A neon jungle at night: layers of canopy, palms, banana plants and ferns drift sideways at different speeds under a pale moon half hidden by leaves; huge slit monstera leaves frame the bottom corners and a leafy fringe hangs from the top. Mushrooms, flowers, vine tips and moss glow cyan / lime / magenta, mist lies along the ground and fireflies wander. At 174 BPM everything is fast, so each reaction dies away within about 6-10 frames. Pairs with `songs/dnb` | The glow pulses brighter with rings spreading on the ground around every mushroom, the foreground leaves dip, a ripple runs through the mist | Velocity 1.0: a cyan-white flash sweeps through the canopy from a random point, lighting leaf edges and veins, leaves and vines shake; ghost (velocity 0.3): one mushroom, flower or vine tip flickers white | A few fireflies blink brighter with a small star burst |
+| `wdta` | Pixel | A rainy night street seen from the side: two apartment blocks face each other across the road, each with one lamp-lit balcony window where a silhouette looks down at a phone glowing blue on their face; between them a crescent moon, drifting clouds and a distant skyline; below, a streetlamp's cone of light, a lilac/teal neon sign, a pink neon heart and a wet road mirroring all the lights. Now and then one of them looks up from the phone, and a car passes with headlight streaks. Pairs with `songs/wdta_remix` | City windows, skyline lights and the neon heart pulse, road reflections ripple with splash rings, both figures nod | A "…" typing bubble launches from one phone (alternating sides) and that screen flashes; the bubble floats out over the street and breaks into sparkles halfway, so the message never arrives | Raindrops glint, stars and a few windows flicker |
 
 Every style has some baseline motion (sweeping highlights, sine undulation, noise flow), so nothing is ever completely still when no events arrive.
 
@@ -287,7 +303,7 @@ Copy `styles/flash.rb` (the minimal example), rename the class, and save it as `
 | `update` | Advance state by one frame |
 | `render` | Return the whole frame as an ANSI string (each row must be positioned with `\e[row;1H`) |
 
-Pixel styles (`gem`, `gems`, `blocks`, `gem_spin`, `veggies`, `space`, `storm`, `christmas`, `synthwave`, `mrt`, `family_mart`) get the pixel grid size with `@pw, @ph = VJ.pixel_grid(w, h)`, fill an array of `[r,g,b]`, and return `VJ.pixels(pix, @pw, @ph)` to convert it to ANSI. Each character cell holds two pixels stacked vertically (half-block character `▀`, foreground = top, background = bottom), so one pixel = 1 character wide × half a row tall (roughly square), with `pw = w` and `ph = h * 2`.
+Pixel styles (`gem`, `gems`, `blocks`, `gem_spin`, `veggies`, `space`, `storm`, `christmas`, `synthwave`, `mrt`, `family_mart`, `techno`, `trance`, `dnb`, `wdta`) get the pixel grid size with `@pw, @ph = VJ.pixel_grid(w, h)`, fill an array of `[r,g,b]`, and return `VJ.pixels(pix, @pw, @ph)` to convert it to ANSI. Each character cell holds two pixels stacked vertically (half-block character `▀`, foreground = top, background = bottom), so one pixel = 1 character wide × half a row tall (roughly square), with `pw = w` and `ph = h * 2`.
 
 ## How the perlin style works, and its parameters
 

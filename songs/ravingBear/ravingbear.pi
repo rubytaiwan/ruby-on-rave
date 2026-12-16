@@ -97,13 +97,13 @@ end
 live_loop :kick, sync: :bar_clock do
   # stop
   vj :kick
-  sample :bd_haus, amp: 1.2, cutoff: 100
+  sample :bd_haus, amp: 1, cutoff: 100
   sleep 1
 end
 
 # [4] clap
 live_loop :clap, sync: :bar_clock do
-  stop
+  # stop
   with_fx :reverb, room: 0.8, mix: 0.2 do
     2.times do
       sleep 1
@@ -118,7 +118,7 @@ end
 
 # [5] open hat
 live_loop :open_hat, sync: :bar_clock do
-  stop
+  # stop
   4.times do
     sleep 0.5
 
@@ -144,7 +144,7 @@ end
 
 # [7] chime
 live_loop :chime, sync: :bar_clock do
-  stop
+  # stop
   use_synth :pretty_bell
   use_synth_defaults attack: 0.1, release: 4, amp: 0.08
   sleep 2
@@ -156,7 +156,7 @@ end
 
 # [8] lead
 live_loop :lead, sync: :bar_clock do
-  stop
+  # stop
   use_synth :dsaw
   current_bar = lead_bars.tick(:lead_bar)
 
@@ -190,7 +190,7 @@ end
 
 # [9] melody
 live_loop :melody, sync: :bar_clock do
-  # stop
+  stop
   # use_synth :piano
   # use_synth :dsaw
   use_synth :blade

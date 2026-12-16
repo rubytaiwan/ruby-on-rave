@@ -1,4 +1,4 @@
-use_bpm 130
+use_bpm 138
 
 # vj osc
 define :vj do |event, vel = 1.0|
@@ -43,7 +43,7 @@ end
 
 # [3] snare roll
 live_loop :tr_roll, sync: :tr_bar_clock do
-  stop
+  # stop
 
   roll_hits = 8
   level = Math.log2(roll_hits / 4.0) / 3
@@ -64,5 +64,6 @@ live_loop :tr_roll, sync: :tr_bar_clock do
   sleep 4 - beats
 end
 
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/trance/2_chord.pi"
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/trance/3_lead.pi"
+dir = "~/Desktop/ruby-on-rave/songs/trance"
+run_file "#{dir}/2_chord.pi"
+run_file "#{dir}/3_lead.pi"

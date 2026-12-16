@@ -1,4 +1,4 @@
-use_bpm 130
+use_bpm 138
 
 # chords
 define :tr_chords do
@@ -14,54 +14,57 @@ end
 live_loop :tr_bass, sync: :tr_bar_clock do
   # stop
 
-  bass_style = :offbeat
+  bass_style = :onbeat
+  bass_cutoff = 80
   use_synth :saw
   n = [:a1, :f1, :c2, :g1][(get[:tr_bar] || 0) % 4]
 
-  with_fx :lpf, cutoff: 80 do
-    4.times do
-      sleep(bass_style == :offbeat ? 0.5 : 0.25)
+  4.times do
+    sleep(bass_style == :offbeat ? 0.5 : 0.25)
 
-      if bass_style == :offbeat
-        play n, release: 0.35, amp: 0.8
-        sleep 0.5
-      else
-        3.times do
-          play n, release: 0.15, amp: 0.7
-          sleep 0.25
-        end
+    if bass_style == :offbeat
+      play n, release: 0.35, cutoff: bass_cutoff, amp: 0.8
+      sleep 0.5
+    else
+      3.times do
+        play n, release: 0.15, cutoff: bass_cutoff, amp: 0.7
+        sleep 0.25
       end
     end
   end
 end
 
 # [5] trance gate
-live_loop :tr_gate, sync: :tr_bar_clock do
-  # stop
+with_fx :reverb, room: 0.7, mix: 0.3 do
+  live_loop :tr_gate, sync: :tr_bar_clock do
+    # stop
 
-  gate_cutoff = 70
-  use_synth :supersaw
-  c = tr_chords[(get[:tr_bar] || 0) % 4]
-  pattern = [1,1,0,1, 1,0,1,1,
-             1,1,0,1, 1,0,1,0]
+    gate_cutoff = 70
+    gate_amp = 0.22
+    use_synth :supersaw
+    c = tr_chords[(get[:tr_bar] || 0) % 4]
+    pattern = [1,1,0,1, 1,0,1,1,
+               1,1,0,1, 1,0,1,0]
 
-  with_fx :reverb, room: 0.7, mix: 0.3 do
     16.times do |i|
-      play c, release: 0.15, cutoff: gate_cutoff, amp: 0.3 if pattern[i] == 1 and not (TR_GAP and i >= 12)
+      play c, release: 0.15, cutoff: gate_cutoff, amp: gate_amp,
+        pan: (i.even? ? -0.3 : 0.3) if pattern[i] == 1 and not (TR_GAP and i >= 12)
       sleep 0.25
     end
   end
 end
 
 # [6] supersaw pad
-live_loop :tr_pad, sync: :tr_bar_clock do
-  # stop
+with_fx :reverb, room: 0.9, mix: 0.45 do
+  live_loop :tr_pad, sync: :tr_bar_clock do
+    # stop
 
-  use_synth :supersaw
-  c = tr_chords[(get[:tr_bar] || 0) % 4].map { |n| note(n) - 12 }
+    pad_octave = 0
+    pad_amp = 0.2
+    use_synth :supersaw
+    c = tr_chords[(get[:tr_bar] || 0) % 4].map { |n| note(n) + pad_octave }
 
-  with_fx :reverb, room: 0.9, mix: 0.6 do
-    play c, attack: 1, sustain: (TR_GAP ? 1.5 : 2.5), release: 0.5, cutoff: 85, amp: 0.25
+    play c, attack: 1, sustain: (TR_GAP ? 1.5 : 2.5), release: 0.5, cutoff: 85, amp: pad_amp
     sleep 4
   end
 end

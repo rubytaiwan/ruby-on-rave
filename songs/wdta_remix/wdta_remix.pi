@@ -5,13 +5,26 @@ define :vj do |event, vel = 1.0|
   osc_send "127.0.0.1", 4561, "/#{event}", vel
 end
 
-# clock
-live_loop :bar_clock do
-  sleep 4
+# clock: shared bar counter so every loop lands on the right chord
+live_loop :wd_bar_clock do
+  bar = tick(:wd_clock_bar)
+  puts "WDTA bar #{bar + 1}"
+  sleep 2
+  set :wd_bar, bar + 1
+  sleep 2
+end
+
+define :wd_bar do
+  get[:wd_bar] || 0
+end
+
+# chords: A - B - C#m - G#m
+define :wd_chords do
+  [chord(:a3, :major), chord(:b3, :major), chord(:cs4, :minor), chord(:gs3, :minor)]
 end
 
 # [1] kick
-live_loop :kick, sync: :bar_clock do
+live_loop :wd_kick, sync: :wd_bar_clock do
   # stop
   4.times do
     vj :kick
@@ -21,22 +34,21 @@ live_loop :kick, sync: :bar_clock do
 end
 
 # [2] clap
-live_loop :clap, sync: :bar_clock do
-  # stop
-  2.times do
-    sleep 1
-
-    with_fx :reverb, room: 0.8, mix: 0.2 do
+with_fx :reverb, room: 0.8, mix: 0.2 do
+  live_loop :wd_clap, sync: :wd_bar_clock do
+    # stop
+    2.times do
+      sleep 1
       vj :snare
       sample :perc_snap
       sample :sn_dolf, amp: 0.2
+      sleep 1
     end
-    sleep 1
   end
 end
 
 # [3] closed hat
-live_loop :closed_hat, sync: :bar_clock do
+live_loop :wd_closed_hat, sync: :wd_bar_clock do
   # stop
 
   16.times do |i|
@@ -50,7 +62,7 @@ live_loop :closed_hat, sync: :bar_clock do
 end
 
 # [4] open hat
-live_loop :open_hat, sync: :bar_clock do
+live_loop :wd_open_hat, sync: :wd_bar_clock do
   # stop
 
   4.times do
@@ -63,60 +75,51 @@ live_loop :open_hat, sync: :bar_clock do
 end
 
 # [5] bass
-live_loop :bass, sync: :bar_clock do
+live_loop :wd_bass, sync: :wd_bar_clock do
   # stop
+  bass_cutoff = 70
   use_synth :saw
-  notes = [:a1, :b1, :cs2, :gs1]
-  n = notes.tick(:bass_notes)
+  n = note([:a1, :b1, :cs2, :gs1][wd_bar % 4])
 
-  with_fx :lpf, cutoff: 70 do
-    4.times do
-      play n, release: 0.2
-      sleep 0.25
-
-      play n, release: 0.2
-      sleep 0.25
-
-      play n+12, release: 0.2
-      sleep 0.25
-
-      play n, release: 0.2
+  4.times do
+    [n, n, n + 12, n].each do |m|
+      play m, release: 0.2, cutoff: bass_cutoff
       sleep 0.25
     end
   end
 end
 
-# [6] stab
-live_loop :stab, sync: :bar_clock do
-  # stop
+# [6] stab (shares the melody register: keep it under the pluck)
+with_fx :echo, phase: 0.75, decay: 1, mix: 0.15 do
+  live_loop :wd_stab, sync: :wd_bar_clock do
+    # stop
 
-  use_synth :square
-  chords = [chord(:a3, :major), chord(:b3, :major), chord(:cs4, :minor), chord(:gs3, :minor)]
-  c = chords.tick(:stab_chords)
-  rythm = [0.75, 0.75, 0.5]*2
+    stab_amp = 0.4
+    use_synth :square
+    c = wd_chords[wd_bar % 4]
+    rhythm = [0.75, 0.75, 0.5]*2
 
-  with_fx :echo, phase: 0.8, decay: 0.16, mix: 0.2 do
-    rythm.each do |d|
-      play c, release: 0.16, cutoff: 80, amp: 0.8
+    rhythm.each_with_index do |d, i|
+      play c, release: 0.16, cutoff: 80, amp: stab_amp, pan: (i.even? ? -0.3 : 0.3)
       sleep d
     end
   end
 end
 
 # [7] breakdown chords
-live_loop :breakdown_chords, sync: :bar_clock do
-  # stop
-  use_synth :saw
-  chords = [chord(:a3, :major), chord(:b3, :major), chord(:cs4, :minor), chord(:gs3, :minor)]
-  c = chords.tick(:breakdown_chord)
+with_fx :reverb, room: 0.8, mix: 0.5 do
+  live_loop :wd_breakdown_chords, sync: :wd_bar_clock do
+    # stop
+    pad_amp = 0.15
+    use_synth :saw
+    c = wd_chords[wd_bar % 4]
 
-  with_fx :reverb, room: 0.8, mix: 0.5 do
     play c,
       attack: 0.4,
       sustain: 3.2,
       release: 0.2,
       cutoff: 80,
-      amp: 0.2
+      amp: pad_amp
 
     sleep 4
   end
@@ -187,16 +190,6 @@ define :melody_notes_2 do
   ]
 end
 
-define :melody_notes_3 do
-  [
-    [:cs4, 1], [:r, 1],
-    [:a4, 0.5], [:gs4, 0.5], [:fs4, 0.5], [:e4, 0.5], [:cs4, 0.5], [:b3, 1], [:r, 0.5],
-    [:a4, 0.5], [:gs4, 0.5], [:fs4, 0.5], [:e4, 0.5], [:cs4, 1],
-    [:b3, 0.5], [:e4, 0.5], [:cs4, 1], [:b3, 0.5], [:gs3, 0.5], [:fs3, 1], [:r, 1],
-    [:a4, 0.5], [:gs4, 0.5], [:fs4, 0.5], [:e4, 0.5]
-  ]
-end
-
 define :melody_notes_4 do
   [
     [:e4, 0.5], [:r, 1],
@@ -219,28 +212,17 @@ define :melody_notes_4 do
 end
 
 # [8] melody
-live_loop :melody, sync: :bar_clock do
-  # stop
+with_fx :reverb, room: 0.6, mix: 0.3 do
+  live_loop :wd_melody, sync: :wd_bar_clock do
+    # stop
 
-  use_synth :pluck
-  with_fx :reverb, room: 0.6, mix: 0.3 do
-    melody_notes_2.each do |n, d|
-      play n, sustain: d * 0.9, release: d * 0.2, amp: 0.8 unless n == :r
-      play n+12, sustain: d * 2, release: d * 0.5, amp: 0.8 unless n == :r
-      sleep d
-    end
-  end
-end
+    melody_amp = 1
+    octave_amp = 0.8
+    use_synth :pluck
 
-# [9] melody layer 2
-live_loop :melody_layer2, sync: :bar_clock do
-  stop
-
-  use_synth :pluck
-  with_fx :reverb, room: 0.6, mix: 0.3 do
-    melody_notes_3.each do |n, d|
-      play n, sustain: d * 0.9, release: d * 0.2, amp: 0.8 unless n == :r
-      # play n+12, sustain: d * 0.9, release: d * 0.5, amp: 0.8 unless n == :r
+    melody_notes_1.each do |n, d|
+      play n, sustain: d * 2, release: d * 0.2, amp: melody_amp unless n == :r
+      play note(n) + 12, sustain: d * 3, release: d * 0.5, amp: octave_amp unless n == :r
       sleep d
     end
   end

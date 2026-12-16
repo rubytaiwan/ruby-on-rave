@@ -26,15 +26,29 @@ define :sw_arp_notes do
 end
 
 # [4] dsaw pad
-with_fx :reverb, room: 0.9, damp: 0.4, mix: 0.5 do
+with_fx :reverb, room: 0.9, damp: 0.4, mix: 0.4 do
   live_loop :sw_pad, sync: :sw_bar_clock do
     # stop
 
     pad_cutoff = 85
+    pad_duck = true
+    pad_amp = 0.14
     c = sw_chords[sw_bar % 4]
-    synth :dsaw, notes: c, detune: 0.12, cutoff: pad_cutoff,
-      attack: 0.4, sustain: 3, release: 1, amp: 0.25
-    sleep 4
+    env = { cutoff: pad_cutoff, attack: 0.4, sustain: 3, release: 1, amp: pad_amp }
+    pl = synth :dsaw, notes: c, detune: 0.12, pan: -0.5, **env
+    pr = synth :dsaw, notes: c, detune: 0.18, pan: 0.5, **env
+
+    # sidechain-style duck on every beat
+    4.times do
+      if pad_duck
+        [pl, pr].each { |s| control s, amp: pad_amp * 0.25, amp_slide: 0.02 }
+        sleep 0.05
+        [pl, pr].each { |s| control s, amp: pad_amp, amp_slide: 0.6 }
+        sleep 0.95
+      else
+        sleep 1
+      end
+    end
   end
 end
 
@@ -62,13 +76,15 @@ with_fx :echo, phase: 0.75, decay: 3, mix: 0.35 do
       # stop
 
       arp_cutoff = 95
+      arp_amp = 0.5
       arp_order = [0, 1, 2, 3, 2, 1, 2, 3]
       ns = sw_arp_notes[sw_bar % 4]
 
       use_synth :pulse
       16.times do |i|
         play ns[arp_order[i % arp_order.length]], pulse_width: 0.25,
-          cutoff: arp_cutoff, release: 0.12, amp: (i % 4 == 0 ? 0.3 : 0.2), pan: 0.3
+          cutoff: arp_cutoff, release: 0.12, amp: arp_amp * (i % 4 == 0 ? 1 : 0.8),
+          pan: (i.even? ? -0.4 : 0.4)
         sleep 0.25
       end
     end

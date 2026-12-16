@@ -80,6 +80,7 @@ live_loop :mh_open_hat, sync: :mh_bar_clock do
   end
 end
 
-run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/2_chord.pi"
-run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/3_lead.pi"
-run_file "/Users/stevenyang/Desktop/Sonic_Pi/melodic_house.pi/4_hook.pi"
+dir = "~/Desktop/ruby-on-rave/songs/melodic_house"
+run_file "#{dir}/2_chord.pi"
+run_file "#{dir}/3_lead.pi"
+run_file "#{dir}/4_hook.pi"
