@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大小調音階與順階和弦查詢｜Sonic Pi</title><style>:root{font-family:system-ui,-apple-system,'Noto Sans TC',sans-serif;color-scheme:light dark}body{margin:0;background:#f6f7f9;color:#17202b}.wrap{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:26px;margin:0 0 8px}p{color:#657182;margin:0 0 20px}.panel{background:white;border:1px solid #dfe4ea;border-radius:16px;padding:22px;box-shadow:0 3px 18px #1d30400a}button{cursor:pointer;font:inherit;border:1px solid #d9e0e8;background:#fff;border-radius:9px;padding:8px 12px;color:#273548}button.active{background:#225fba;color:white;border-color:#225fba}.tabs,.keys{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 20px}.keys button{min-width:49px}h2{margin:22px 0 12px;font-size:21px}.scale{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.note{background:#eef3f9;border-radius:9px;text-align:center;padding:13px 2px}.note b{display:block;font-size:17px}.note code{display:block;font-size:12px;color:#52677e;margin-top:5px}table{width:100%;border-collapse:collapse;margin:10px 0 20px}th,td{border-bottom:1px solid #e5e9ee;text-align:left;padding:11px 8px}th{color:#64748b;font-size:13px}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}td code{font-size:13px}td button{padding:5px 8px;float:right}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.primary{background:#225fba;color:white;border-color:#225fba}.help{font-size:13px;margin-top:16px;line-height:1.7}.scroll{overflow-x:auto}@media(max-width:540px){.panel{padding:14px}.wrap{padding:15px 9px}h1{font-size:22px}.note b{font-size:14px}.note code{font-size:10px}td,th{padding:9px 4px}td code{font-size:11px}}@media(prefers-color-scheme:dark){body{background:#111720;color:#e9edf3}.panel{background:#1b2531;border-color:#364253}button{background:#253243;color:#edf2f7;border-color:#435064}.note{background:#27374b}.note code,p,.help{color:#a7b7cb}th{color:#a7b7cb}td,th{border-color:#394657}} .section-title{margin-top:32px;border-top:1px solid #e5e9ee;padding-top:24px}.selectors{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.field{flex:1;min-width:220px}.field label{display:block;font-weight:600;font-size:13px;margin-bottom:7px}select{width:100%;font:inherit;border:1px solid #cbd5e1;border-radius:9px;padding:10px;background:#fff;color:#17202b}.description{background:#eef3f9;border-radius:10px;padding:14px;line-height:1.65;color:#334155;margin:14px 0}.codebox{position:relative;margin:12px 0}.codebox pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e2e8f0;padding:18px;border-radius:10px;font-size:13px;line-height:1.6;margin:6px 0}.codebox button{position:absolute;right:8px;top:8px;font-size:12px;background:#334155;color:#fff;border-color:#475569}.chord-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chord-pill{background:#eef3f9;border-radius:9px;padding:10px 12px;text-align:center}.chord-pill small{display:block;color:#64748b}.muted{color:#64748b;font-size:13px}a{color:#2563eb}@media(prefers-color-scheme:dark){select{background:#253243;color:#edf2f7;border-color:#435064}.description,.chord-pill{background:#27374b;color:#e2e8f0}.chord-pill small,.muted{color:#a7b7cb}a{color:#93c5fd}} </style></head><body><main class="wrap"><h1>大小調音階與順階和弦查詢</h1><p>保留樂理名稱與 Sonic Pi 代號，可一鍵複製各和弦或整組程式碼。</p><section class="panel"><div class="tabs" id="tabs"></div><div class="keys" id="keys"></div><h2 id="heading"></h2><h3>音階（Scale）</h3><div class="scale" id="scale"></div><h3>順階和弦（Diatonic Chords）</h3><div class="scroll"><table><thead><tr><th>級數</th><th>和弦</th><th>Sonic Pi 語法</th><th></th></tr></thead><tbody id="chords"></tbody></table></div><div class="toolbar"><button class="primary" id="copyAll">複製全部 Sonic Pi 程式碼</button><button id="copyMd">複製 Notion Markdown 表格</button></div><p class="help">提示：Sonic Pi 以 <code>:cs</code> 表示 C♯，<code>:bb</code> 表示 B♭。和弦須指定類型，例如 <code>chord(:d4, :minor)</code>。此頁可單獨開啟；若要在 Notion 中互動使用，需先部署至公開 HTTPS 網址，再以 /embed 嵌入。</p><h2 class="section-title">常見和弦進行（Chord Progressions）</h2><p class="muted">選擇和弦進行，依目前選取的調性自動轉調。選擇小調時，保留原本的音級數字並套用自然小調順階和弦（例如 I–V–vi–IV → i–v–VI–iv）。Bass Notes 與 Chords 可分別複製到 Sonic Pi。</p><div class="selectors"><div class="field"><label for="progression">和弦進行</label><select id="progression"></select></div><div class="field"><label for="bassOct">Bass 起始八度</label><select id="bassOct"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div><div class="field"><label for="chordOct">Chords 起始八度</label><select id="chordOct"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></div></div><div id="progressionInfo" class="description"></div><div id="progressionChords" class="chord-pills"></div><div class="listen-panel" style="margin:20px 0;padding:16px;border:1px solid #8b8b8b55;border-radius:12px"><h3 style="margin-top:0">🎧 聽聽看（和弦進行預聽）</h3><div class="toolbar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><label for="previewBpm">BPM <output id="bpmValue">120</output></label><input id="previewBpm" type="range" min="60" max="180" value="120" step="5" aria-label="預聽速度"><button class="primary" id="previewPlay" type="button">▶ 播放</button><button id="previewStop" type="button" disabled>■ 停止</button></div><p class="help" id="previewStatus" aria-live="polite">每個和弦播放一小節（4 拍），Bass 與和弦一起演奏；使用瀏覽器內建合成音色，無需額外安裝。</p></div><h3>Bass Notes</h3><div class="codebox"><button id="copyBass">複製</button><pre id="bassCode"></pre></div><h3>Chords</h3><div class="codebox"><button id="copyChords">複製</button><pre id="chordCode"></pre></div><div class="toolbar"><button class="primary" id="copyBoth">複製 Bass + Chords</button></div><p class="help">八度採用簡單的鄰近音域排列，方便直接做為編曲起點；可在 Sonic Pi 中自行調整轉位、節奏與每個音的八度。十二小節藍調會輸出完整 12 個和弦位置。</p></section></main><script>
+const major=[['C','C D E F G A B'],['D♭','D♭ E♭ F G♭ A♭ B♭ C'],['D','D E F♯ G A B C♯'],['E♭','E♭ F G A♭ B♭ C D'],['E','E F♯ G♯ A B C♯ D♯'],['F','F G A B♭ C D E'],['F♯','F♯ G♯ A♯ B C♯ D♯ E♯'],['G','G A B C D E F♯'],['A♭','A♭ B♭ C D♭ E♭ F G'],['A','A B C♯ D E F♯ G♯'],['B♭','B♭ C D E♭ F G A'],['B','B C♯ D♯ E F♯ G♯ A♯']];
+const minor=[['Cm','C D E♭ F G A♭ B♭'],['C♯m','C♯ D♯ E F♯ G♯ A B'],['Dm','D E F G A B♭ C'],['E♭m','E♭ F G♭ A♭ B♭ C♭ D♭'],['Em','E F♯ G A B C D'],['Fm','F G A♭ B♭ C D♭ E♭'],['F♯m','F♯ G♯ A B C♯ D E'],['Gm','G A B♭ C D E♭ F'],['G♯m','G♯ A♯ B C♯ D♯ E F♯'],['Am','A B C D E F G'],['B♭m','B♭ C D♭ E♭ F G♭ A♭'],['Bm','B C♯ D E F♯ G A']];
+let mode='major',key='C';const $=id=>document.getElementById(id), pi=n=>n.toLowerCase().replaceAll('♯','s').replaceAll('♭','b');const degMajor=['I','ii','iii','IV','V','vi','vii°'],degMinor=['i','ii°','III','iv','v','VI','VII'];const typeMajor=['major','minor','minor','major','major','minor','dim'],typeMinor=['minor','dim','major','minor','minor','major','major'];
+function data(){let row=(mode==='major'?major:minor).find(r=>r[0]===key);let notes=row[1].split(' '),types=mode==='major'?typeMajor:typeMinor,degs=mode==='major'?degMajor:degMinor;return {notes,types,degs,rows:notes.map((n,i)=>{let suffix=types[i]==='major'?'':types[i]==='minor'?'m':'dim';return {degree:degs[i],name:n+suffix,code:`chord(:${pi(n)}4, :${types[i]})`}})}}
+async function copy(s){try{await navigator.clipboard.writeText(s);alert('已複製到剪貼簿')}catch{let t=document.createElement('textarea');t.value=s;document.body.append(t);t.select();document.execCommand('copy');t.remove();alert('已複製到剪貼簿')}}
+function render(){let list=mode==='major'?major:minor; $('tabs').innerHTML=['major','minor'].map(m=>`<button class="${mode===m?'active':''}" data-mode="${m}">${m==='major'?'大調 Major':'自然小調 Minor'}</button>`).join('');document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;key=mode==='major'?'C':'Am';render()});$('keys').innerHTML=list.map(r=>`<button class="${key===r[0]?'active':''}" data-key="${r[0]}">${r[0]}</button>`).join('');document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{key=b.dataset.key;render()});let d=data();$('heading').textContent=key+(mode==='major'?' Major':' Natural Minor');$('scale').innerHTML=d.notes.map(n=>`<div class="note"><b>${n}</b><code>:${pi(n)}</code></div>`).join('');$('chords').innerHTML=d.rows.map((r,i)=>`<tr><td>${r.degree}</td><td><strong>${r.name}</strong></td><td><code>${r.code}</code></td><td><button data-index="${i}" aria-label="複製 ${r.name}">複製</button></td></tr>`).join('');document.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>copy(d.rows[Number(b.dataset.index)].code));$('copyAll').onclick=()=>copy(`# ${key} ${mode==='major'?'Major':'Natural Minor'}\n# Scale: ${d.notes.join(' ')}\n\n`+d.rows.map(r=>`# ${r.degree} ${r.name}\nplay ${r.code}\nsleep 1`).join('\n\n'));$('copyMd').onclick=()=>copy(`## ${key} ${mode==='major'?'Major':'Natural Minor'}\n\n音階：${d.notes.map(n=>`${n} (\`:${pi(n)}\`)`).join('、')}\n\n| 級數 | 和弦 | Sonic Pi |\n|---|---|---|\n`+d.rows.map(r=>`| ${r.degree} | ${r.name} | \`${r.code}\` |`).join('\n'))}render();
+const progressions=[
+{id:'axis',name:'I–V–vi–IV · Axis progression',degrees:['I','V','vi','IV'],desc:'現代流行，流暢、循環感強，常用於情感釋放的副歌。'},
+{id:'axis2',name:'vi–IV–I–V · Axis 變形',degrees:['vi','IV','I','V'],desc:'從小和弦開始，帶有感性與逐漸開闊的聽感。'},
+{id:'doo',name:'I–vi–IV–V · Doo-wop',degrees:['I','vi','IV','V'],desc:'經典、懷舊，常見於早期搖滾與流行情歌。'},
+{id:'blues',name:'I7–IV7–V7 · 12-bar blues',degrees:['I7','I7','I7','I7','IV7','IV7','I7','I7','V7','IV7','I7','V7'],desc:'十二小節藍調標準常見形式之一；帶有藍調、搖滾與復古律動。'},
+{id:'canon',name:'I–V–vi–iii–IV–I–IV–V · 卡農',degrees:['I','V','vi','iii','IV','I','IV','V'],desc:'敘事感、溫馨、逐步推進，常用於抒情與典禮場合。'},
+{id:'anime',name:'IV–V–vi–I',degrees:['IV','V','vi','I'],desc:'情緒堆疊、期待感，常見於流行與動畫風格。'},
+{id:'royal',name:'IV–V–iii–vi · 王道進行',degrees:['IV','V','iii','vi'],desc:'J-Pop 常見，帶有浪漫、情感張力與些許遺憾。'},
+{id:'jazz',name:'ii–V–I',degrees:['ii','V','I'],desc:'爵士常見的前屬–屬–主進行，解決感強。'},
+{id:'cadence',name:'IV–V–I–I',degrees:['IV','V','I','I'],desc:'明亮、穩定，適合樂句結尾。'},
+{id:'basic',name:'I–IV–V–I',degrees:['I','IV','V','I'],desc:'經典的主–下屬–屬–主和聲骨架。'},
+{id:'turn',name:'I–vi–ii–V · Turnaround',degrees:['I','vi','ii','V'],desc:'傳統流行與爵士的循環公式。'},
+{id:'turn2',name:'vi–ii–V–I',degrees:['vi','ii','V','I'],desc:'從小和弦開始，最後回到主和弦。'},
+{id:'rock',name:'I–V–IV–V',degrees:['I','V','IV','V'],desc:'明亮、直接，常見於搖滾與流行。'},
+{id:'mix',name:'I–♭VII–IV–I',degrees:['I','♭VII','IV','I'],desc:'復古搖滾與 Mixolydian 色彩；♭VII 並非一般大調順階和弦。'}
+];
+const semitones={C:0,'C♯':1,'D♭':1,D:2,'D♯':3,'E♭':3,E:4,F:5,'E♯':5,'F♯':6,'G♭':6,G:7,'G♯':8,'A♭':8,A:9,'A♯':10,'B♭':10,B:11,'C♭':11};
+const sharpNames=['c','cs','d','ds','e','f','fs','g','gs','a','as','b'];
+const flatNames=['c','db','d','eb','e','f','gb','g','ab','a','bb','b'];
+const scaleOffsets=[0,2,4,5,7,9,11];
+const degreeMap={I:[0,'major'],ii:[1,'minor'],iii:[2,'minor'],IV:[3,'major'],V:[4,'major'],vi:[5,'minor'],'♭VII':[10,'major'],I7:[0,'dom7'],IV7:[5,'dom7'],V7:[7,'dom7']};
+function pitchName(pc){const flats=['D♭','E♭','A♭','B♭','E♭m','B♭m','Fm','Cm'];return flats.includes(key)?flatNames[pc]:sharpNames[pc]}
+function labelName(pc){const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];const flats={'D♭':1,'E♭':3,'A♭':8,'B♭':10};return Object.entries(flats).find(([k,v])=>v===pc&&pitchName(pc)===pi(k))?.[0]||names[pc]}
+const minorDegreeNames=['i','ii°','III','iv','v','VI','VII'];
+function generated(){
+ const p=progressions.find(x=>x.id===$('progression').value)||progressions[0];
+ const tonic=semitones[key.replace(/m$/,'')];
+ const bassOct=+$('bassOct').value,chordOct=+$('chordOct').value;
+ if(tonic===undefined)throw new Error('無法辨識調性：'+key);
+ const notes=data().notes;
+ const types=mode==='minor'?typeMinor:typeMajor;
+ const items=p.degrees.map(deg=>{
+   let root,type,actualDegree,pc;
+   if(deg==='♭VII'){
+     pc=(tonic+10)%12;root=pitchName(pc);type='major';actualDegree='♭VII';
+   }else if(['I7','IV7','V7'].includes(deg)){
+     const index={I7:0,IV7:3,V7:4}[deg];
+     root=pi(notes[index]);pc=semitones[notes[index]];type='dom7';
+     actualDegree=(mode==='minor'?minorDegreeNames[index]:degMajor[index])+'7';
+   }else{
+     const index={'I':0,'ii':1,'iii':2,'IV':3,'V':4,'vi':5,'vii°':6}[deg];
+     if(index===undefined)throw new Error('不支援的和弦級數：'+deg);
+     root=pi(notes[index]);pc=semitones[notes[index]];type=types[index];
+     actualDegree=mode==='minor'?minorDegreeNames[index]:degMajor[index];
+   }
+   const suffix=type==='minor'?'m':type==='dim'?'dim':type==='dom7'?'7':'';
+   const noteLabel=notes.find(n=>pi(n)===root)||labelName(pc);
+   return {deg:actualDegree,type,pc,root,label:noteLabel+suffix};
+ });
+ const bass=items.map(x=>`:${x.root}${bassOct+(x.pc<tonic?1:0)}`);
+ const chords=items.map(x=>`chord(:${x.root}${chordOct+(x.pc<tonic?1:0)}, :${x.type})`);
+ return {p,items,bassCode:`notes = [${bass.join(', ')}]`,chordCode:`chords = [\n  ${chords.join(',\n  ')}\n]`};
+}
+function updateProgressionOptions(){
+ const select=$('progression');
+ const previous=select.value;
+ select.innerHTML=progressions.map(p=>{
+   const label=p.degrees.map(deg=>{
+     if(mode!=='minor')return deg;
+     if(deg==='♭VII')return '♭VII';
+     const seven={'I7':0,'IV7':3,'V7':4};
+     if(Object.prototype.hasOwnProperty.call(seven,deg))return minorDegreeNames[seven[deg]]+'7';
+     const index={'I':0,'ii':1,'iii':2,'IV':3,'V':4,'vi':5,'vii°':6}[deg];
+     return index===undefined?deg:minorDegreeNames[index];
+   }).join('–');
+   const subtitle=p.name.includes(' · ')?' · '+p.name.split(' · ').slice(1).join(' · '):'';
+   return `<option value="${p.id}">${label}${subtitle}</option>`;
+ }).join('');
+ if(progressions.some(p=>p.id===previous))select.value=previous;
+}
+function renderProgression(){updateProgressionOptions();const g=generated();$('progressionInfo').innerHTML=`<strong>${g.items.map(x=>x.deg).join(' – ')}</strong>${mode==='minor'?`<div class="muted">原大調進行：${g.p.degrees.join(' – ')}；已依自然小調順階和弦轉換（保留音級數字）</div>`:''}<div>${g.p.desc}</div>`;$('progressionChords').innerHTML=g.items.map(x=>`<div class="chord-pill"><small>${x.deg}</small><strong>${x.label}</strong><small>:${x.root} · ${x.type}</small></div>`).join('');$('bassCode').textContent=g.bassCode;$('chordCode').textContent=g.chordCode;$('copyBass').onclick=()=>copy(g.bassCode);$('copyChords').onclick=()=>copy(g.chordCode);$('copyBoth').onclick=()=>copy(g.bassCode+'\n\n'+g.chordCode)}
+$('progression').innerHTML=progressions.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');$('progression').onchange=renderProgression;$('bassOct').onchange=renderProgression;$('chordOct').onchange=renderProgression;
+const originalRender=render;render=function(){originalRender();renderProgression()};renderProgression();
+
+// Web Audio preview: synthesized bass and soft chord tones, no external assets.
+let audioCtx=null, previewTimer=null, previewNodes=[], previewToken=0;
+const noteIndex={c:0,cs:1,db:1,d:2,ds:3,eb:3,e:4,es:5,fb:4,f:5,fs:6,gb:6,g:7,gs:8,ab:8,a:9,as:10,bb:10,b:11,cb:11,bs:0};
+function midi(root,oct){return 12*(oct+1)+noteIndex[root]}
+function tone(m,when,duration,kind,volume){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=kind;osc.frequency.setValueAtTime(440*Math.pow(2,(m-69)/12),when);
+ gain.gain.setValueAtTime(0.0001,when);
+ gain.gain.exponentialRampToValueAtTime(volume,when+0.025);
+ gain.gain.setValueAtTime(volume,when+Math.max(.03,duration-.14));
+ gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.02);
+ previewNodes.push(osc);
+}
+function stopPreview(){previewToken++;if(previewTimer){clearTimeout(previewTimer);previewTimer=null}for(const n of previewNodes){try{n.stop()}catch{}}previewNodes=[];$('previewPlay').disabled=false;$('previewStop').disabled=true;$('previewStatus').textContent='已停止。按「播放」可重新預聽。'}
+async function playPreview(){stopPreview();try{
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){$('previewStatus').textContent='此瀏覽器不支援 Web Audio。';return}
+ if(!audioCtx)audioCtx=new AC();await audioCtx.resume();
+ const g=generated(), bpm=Number($('previewBpm').value),bar=240/bpm, start=audioCtx.currentTime+.09;
+ const bassOct=Number($('bassOct').value),chordOct=Number($('chordOct').value),tonic=semitones[key.replace(/m$/,'')];
+ const intervals={major:[0,4,7],minor:[0,3,7],dim:[0,3,6],dom7:[0,4,7,10]};
+ for(let i=0;i<g.items.length;i++){
+   const x=g.items[i],shift=x.pc<tonic?1:0,t=start+i*bar;
+   const bassMidi=midi(x.root,bassOct+shift),chordMidi=midi(x.root,chordOct+shift);
+   tone(bassMidi,t,bar*.86,'triangle',.18);
+   for(const semitone of intervals[x.type])tone(chordMidi+semitone,t,bar*.9,'sine',.085);
+ }
+ const token=++previewToken;$('previewPlay').disabled=true;$('previewStop').disabled=false;
+ $('previewStatus').textContent=`播放中：${g.items.length} 小節 · ${bpm} BPM`;
+ previewTimer=setTimeout(()=>{if(token===previewToken){previewNodes=[];previewTimer=null;$('previewPlay').disabled=false;$('previewStop').disabled=true;$('previewStatus').textContent='播放完畢。'}},(g.items.length*bar+.2)*1000);
+ }catch(e){stopPreview();$('previewStatus').textContent='播放失敗：'+e.message}}
+$('previewPlay').addEventListener('click',playPreview);
+$('previewStop').addEventListener('click',stopPreview);
+$('previewBpm').addEventListener('input',()=>{$('bpmValue').textContent=$('previewBpm').value});
+for(const id of ['progression','bassOct','chordOct'])$(id).addEventListener('change',stopPreview);
+// The key buttons are rebuilt whenever the scale mode changes.
+document.addEventListener('click',e=>{if(e.target.closest('[data-key], [data-mode]'))stopPreview()});
+</script></body></html>
