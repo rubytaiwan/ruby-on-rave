@@ -19,7 +19,7 @@ define :lp_bar do
 end
 
 # swing + humanize
-SWING = 0.01
+SWING = 0.04
 
 define :lp_step_sleep do |i|
   sleep(i.even? ? 0.25 + SWING : 0.25 - SWING)
@@ -88,5 +88,6 @@ with_fx :compressor, threshold: 0.3, slope_above: 0.5 do
   end
 end
 
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/lofi_pop/2_chord.pi"
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/lofi_pop/3_lead.pi"
+dir = "~/Desktop/ruby-on-rave/songs/lofi_pop"
+run_file "#{dir}/2_chord.pi"
+run_file "#{dir}/3_lead.pi"

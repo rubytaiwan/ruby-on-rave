@@ -8,9 +8,17 @@ define :vj do |event, vel = 1.0|
   osc_send "127.0.0.1", 4561, "/#{event}", vel
 end
 
-# clock
+# clock: shared bar counter so every loop lands on the right chord
 live_loop :fm_clock do
-  sleep 4
+  bar = tick(:fm_clock_bar)
+  puts "Family Mart bar #{bar + 1}"
+  sleep 2
+  set :fm_bar, bar + 1
+  sleep 2
+end
+
+define :fm_bar do
+  get[:fm_bar] || 0
 end
 
 # Cadd9 | G11 | Am7 | Fadd9
@@ -66,13 +74,13 @@ define :fm_jianpu do |str, hold|
   res
 end
 
-# kawaii lead voice: square with a little scoop + bell + sine
-define :fm_lead do |n, len, cutoff|
+# kawaii lead voice: square with a little scoop + bell + sine; amp = total of the 3 layers
+define :fm_lead do |n, len, cutoff, amp = 0.9|
   s = synth :square, note: n - 1, note_slide: 0.04, attack: 0.01,
-    sustain: len * 0.6, release: len * 0.3, cutoff: cutoff, amp: 0.22
+    sustain: len * 0.6, release: len * 0.3, cutoff: cutoff, amp: amp * 0.39
   control s, note: n
-  synth :pretty_bell, note: n, release: [len * 1.5, 3].min, amp: 0.15
-  synth :sine, note: n - 12, sustain: len * 0.5, release: len * 0.3, amp: 0.2
+  synth :pretty_bell, note: n, release: [len * 1.5, 3].min, amp: amp * 0.26
+  synth :sine, note: n - 12, sustain: len * 0.5, release: len * 0.3, amp: amp * 0.35
 end
 
 # riser: call by hand before a drop (sync :fm_clock, then fm_riser)
@@ -106,9 +114,9 @@ live_loop :fm_kick, sync: :fm_clock do
 end
 
 # [2] snare + clap on beat 3
-live_loop :fm_snare, sync: :fm_clock do
-  # stop
-  with_fx :reverb, room: 0.6, mix: 0.25 do
+with_fx :reverb, room: 0.6, mix: 0.25 do
+  live_loop :fm_snare, sync: :fm_clock do
+    # stop
     sleep 2
     vj :snare
     sample :sn_dolf, amp: 0.8
@@ -121,7 +129,7 @@ end
 # [3] hats with 16th trills
 live_loop :fm_hat, sync: :fm_clock do
   # stop
-  pat = (tick(:fm_hat_bar).even? ? "x.x.x.x.x.x.x.x." : "x.x.x.x.x.x.xxxx")
+  pat = (fm_bar.even? ? "x.x.x.x.x.x.x.x." : "x.x.x.x.x.x.xxxx")
   pat.chars.each_with_index do |c, i|
     if c == "x"
       vj :hat, 0.5 if i % 4 == 2
@@ -133,23 +141,27 @@ live_loop :fm_hat, sync: :fm_clock do
 end
 
 # [4] pumping supersaw chords (sidechain feel: every beat swells in)
-live_loop :fm_chord, sync: :fm_clock do
-  # stop
-  chord_cutoff = 110
-  chord_chop = false
-  c = fm_chords[tick(:fm_chord_bar) % 4]
+# chord_amp is the total, shared across the 5 chord notes
+with_fx :reverb, room: 0.7, mix: 0.3 do
+  live_loop :fm_chord, sync: :fm_clock do
+    # stop
+    chord_cutoff = 110
+    chord_chop = false
+    chord_amp = 0.8
+    c = fm_chords[fm_bar % 4]
+    sa = chord_amp * 0.75 / c.size
+    qa = chord_amp * 0.25 / c.size
 
-  with_fx :reverb, room: 0.7, mix: 0.3 do
     if chord_chop
       [0.75, 0.75, 0.5, 0.5, 0.5, 0.5, 0.5].each do |d|
-        synth :supersaw, notes: c, attack: 0.01, sustain: d * 0.4, release: d * 0.3, cutoff: chord_cutoff, amp: 0.35
-        synth :square, notes: c, attack: 0.01, sustain: d * 0.4, release: d * 0.3, cutoff: chord_cutoff - 20, amp: 0.12
+        synth :supersaw, notes: c, attack: 0.01, sustain: d * 0.4, release: d * 0.3, cutoff: chord_cutoff, amp: sa
+        synth :square, notes: c, attack: 0.01, sustain: d * 0.4, release: d * 0.3, cutoff: chord_cutoff - 20, amp: qa
         sleep d
       end
     else
       4.times do
-        synth :supersaw, notes: c, attack: 0.25, sustain: 0.5, release: 0.2, cutoff: chord_cutoff, amp: 0.35
-        synth :square, notes: c, attack: 0.25, sustain: 0.5, release: 0.2, cutoff: chord_cutoff - 20, amp: 0.12
+        synth :supersaw, notes: c, attack: 0.25, sustain: 0.5, release: 0.2, cutoff: chord_cutoff, amp: sa
+        synth :square, notes: c, attack: 0.25, sustain: 0.5, release: 0.2, cutoff: chord_cutoff - 20, amp: qa
         sleep 1
       end
     end
@@ -159,7 +171,7 @@ end
 # [5] sub bass (pumps with the chords)
 live_loop :fm_bass, sync: :fm_clock do
   # stop
-  r = note(fm_roots[tick(:fm_bass_bar) % 4])
+  r = note(fm_roots[fm_bar % 4])
   4.times do
     synth :sine, note: r, attack: 0.2, sustain: 0.55, release: 0.2, amp: 0.9
     synth :tri, note: r + 12, attack: 0.2, sustain: 0.55, release: 0.2, cutoff: 70, amp: 0.3
@@ -171,7 +183,7 @@ end
 # elec_blip2 is pitched at D5 (74), elec_ping at A5 (81)
 live_loop :fm_perc, sync: :fm_clock do
   # stop
-  c = fm_chords[tick(:fm_perc_bar) % 4]
+  c = fm_chords[fm_bar % 4]
   8.times do |i|
     if i.odd?
       sample :elec_blip2, amp: 0.25, rpitch: note(c[i % c.size]) + 12 - 74, pan: rrand(-0.5, 0.5)
@@ -184,8 +196,8 @@ end
 
 # [7] sparkle arp
 live_loop :fm_arp, sync: :fm_clock do
-  # stop
-  c = fm_chords[tick(:fm_arp_bar) % 4].map { |n| note(n) + 24 }
+  stop
+  c = fm_chords[fm_bar % 4].map { |n| note(n) + 24 }
   16.times do |i|
     synth :pluck, note: c[[0, 1, 2, 3, 4, 3, 2, 1][i % 8]], release: 0.15, coef: 0.3,
       amp: 0.8, pan: Math.sin(i * 0.8) * 0.6
@@ -208,18 +220,23 @@ live_loop :fm_chime, sync: :fm_clock do
   sleep chime_every * 4 - 6
 end
 
-# [9] hook melody
-live_loop :fm_melody, sync: :fm_clock do
-  stop
-  melody_octave = 0
-  lead_cutoff = 100
+# [9] hook melody (2-bar phrases start on even bars)
+with_fx :reverb, room: 0.8, mix: 0.3 do
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.2 do
+    live_loop :fm_melody, sync: :fm_clock do
+      stop
+      if fm_bar.odd?
+        sleep 4
+        next
+      end
+      melody_octave = 0
+      lead_cutoff = 100
+      lead_amp = 0.4
 
-  current = fm_melody_bars[tick(:fm_mel) % 4]
+      current = fm_melody_bars[(fm_bar / 2) % 4]
 
-  with_fx :reverb, room: 0.8, mix: 0.3 do
-    with_fx :echo, phase: 0.75, decay: 2, mix: 0.2 do
       current.each do |n, len|
-        fm_lead note(n) + 12 * melody_octave, len, lead_cutoff unless n == :r
+        fm_lead note(n) + 12 * melody_octave, len, lead_cutoff, lead_amp unless n == :r
         sleep len
       end
     end
@@ -227,19 +244,20 @@ live_loop :fm_melody, sync: :fm_clock do
 end
 
 # [10] verse melody on piano (2 bars, repeats)
-live_loop :fm_verse, sync: :fm_clock do
-  # stop
-  verse_octave = 0
-  verse_hold = true   # X holds the previous note; false = X is a rest
-  verse_vel = 0.6     # piano velocity 0-1 (harder = brighter)
+with_fx :reverb, room: 0.8, mix: 0.3 do
+  with_fx :echo, phase: 0.75, decay: 2, mix: 0.12 do
+    live_loop :fm_verse, sync: :fm_clock do
+      stop
+      verse_octave = 0
+      verse_hold = true   # X holds the previous note; false = X is a rest
+      verse_vel = 0.6     # piano velocity 0-1 (harder = brighter)
+      verse_amp = 0.02
 
-  phrase = fm_jianpu("1X1X6,(7,1)XX  XXX34321", verse_hold)
+      phrase = fm_jianpu("1X1X6,(7,1)XX  XXX34321", verse_hold)
 
-  with_fx :reverb, room: 0.8, mix: 0.3 do
-    with_fx :echo, phase: 0.75, decay: 2, mix: 0.12 do
       phrase.each do |n, len|
         synth :piano, note: n + 12 * verse_octave, vel: verse_vel, hard: 0.4,
-          sustain: len * 0.8, release: 0.6, amp: 0.02 unless n == :r
+          sustain: len * 0.8, release: 0.6, amp: verse_amp unless n == :r
         sleep len
       end
     end

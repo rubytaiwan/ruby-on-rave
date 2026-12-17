@@ -9,7 +9,7 @@
 # /chime = the automatic door slides open, music notes float out, a customer walks out with a bag
 # idle   = scooters pass, the cat's tail swishes, stars twinkle, oden steam rises;
 #          without /chime events a customer comes out every 16 kicks
-# Made for songs/family_mart (the :fm_chime loop sends /chime).
+# Made for songs/the_new_and_the_past_family (the :fm_chime loop sends /chime).
 class FamilyMartStyle < VJ::Style
   FONT = {
     'O' => %w[010 101 101 101 010], 'P' => %w[110 101 110 100 100], 'E' => %w[111 100 110 100 111],

@@ -99,5 +99,6 @@ live_loop :sw_hat, sync: :sw_bar_clock do
   end
 end
 
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/synthwave/2_chord.pi"
-run_file "/Users/stevenyang/Desktop/ruby-on-algoraves/songs/synthwave/3_lead.pi"
+dir = "~/Desktop/ruby-on-rave/songs/synthwave"
+run_file "#{dir}/2_chord.pi"
+run_file "#{dir}/3_lead.pi"

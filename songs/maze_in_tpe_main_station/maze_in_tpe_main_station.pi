@@ -73,14 +73,16 @@ define :ts_melody_bars do
 end
 
 # bright lead: tri + bell, short and bouncy
-define :ts_lead do |n, len, cutoff|
+# amp is shared across chord notes so a 3-note hit is no louder than one note
+define :ts_lead do |n, len, cutoff, amp = 0.6|
   ns = n.is_a?(Array) ? n : [n]
+  a = amp / ns.size
   ns.each do |x|
     synth :tri, note: x, attack: 0.01, sustain: len * 0.35, release: len * 0.4,
-      cutoff: cutoff, amp: 0.55
+      cutoff: cutoff, amp: 0.55 * a
     synth :square, note: x, attack: 0.01, sustain: len * 0.3, release: len * 0.3,
-      cutoff: cutoff - 15, amp: 0.15
-    synth :pretty_bell, note: x, release: [len * 1.5, 2].min, amp: 0.22
+      cutoff: cutoff - 15, amp: 0.15 * a
+    synth :pretty_bell, note: x, release: [len * 1.5, 2].min, amp: 0.22 * a
   end
 end
 
@@ -130,12 +132,13 @@ end
 live_loop :ts_keys, sync: :ts_clock do
   # stop
   keys_vel = 0.5
+  keys_amp = 0.25
   c = ts_chords[tick(:ts_keys_bar) % ts_len]
   with_fx :reverb, room: 0.6, mix: 0.25 do
     4.times do |b|
-      synth :piano, notes: c, vel: keys_vel, sustain: 0.2, release: 0.3, amp: 0.4
+      synth :piano, notes: c, vel: keys_vel, sustain: 0.2, release: 0.3, amp: keys_amp
       sleep 2.0 / 3
-      synth :piano, notes: c, vel: keys_vel * 0.8, sustain: 0.1, release: 0.2, amp: 0.32
+      synth :piano, notes: c, vel: keys_vel * 0.8, sustain: 0.2, release: 0.2, amp: keys_amp * 0.8
       sleep 1.0 / 3
     end
   end
@@ -182,6 +185,7 @@ live_loop :ts_melody, sync: :ts_clock do
   # stop
   melody_octave = 0
   lead_cutoff = 105
+  lead_amp = 0.6
   bar = tick(:ts_mel) % ts_len
   current = ts_melody_bars[bar]
   # mrt vj: next station every 4 bars; Tamsui theme = red line, Bannan = blue line
@@ -193,9 +197,23 @@ live_loop :ts_melody, sync: :ts_clock do
     with_fx :echo, phase: 2.0 / 3, decay: 1.5, mix: 0.08 do
       current.each do |n, len|
         x = n.is_a?(Array) ? n.map { |m| note(m) + 12 * melody_octave } : note(n) + 12 * melody_octave
-        ts_lead x, len, lead_cutoff
+        ts_lead x, len, lead_cutoff, lead_amp
         sleep len
       end
     end
   end
+end
+
+# [9] mrt door-closing beeps
+live_loop :ts_door do
+  stop
+  with_bpm 60 do
+    11.times do
+      synth :beep, note: :b6, attack: 0.003, sustain: 0.035, release: 0.005, amp: 0.35
+      synth :saw, note: :b6, attack: 0.003, sustain: 0.035, release: 0.005,
+        cutoff: 120, amp: 0.15
+      sleep 0.105
+    end
+  end
+  sleep 1
 end

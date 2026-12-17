@@ -17,22 +17,25 @@ define :te_lead_bars do
   ]
 end
 
-# [8] hypnotic lead
-live_loop :te_lead, sync: :te_bar_clock do
-  # stop
+# [9] hypnotic lead: root in the center, 5th and octave spread left / right
+with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
+  live_loop :te_lead, sync: :te_bar_clock do
+    stop
 
-  lead_cutoff = 90
-  use_synth :pulse
-  current_bar = te_lead_bars[(get[:te_bar] || 0) % 4]
+    lead_cutoff = 90
+    lead_amp = 0.65
+    use_synth :pulse
+    current_bar = te_lead_bars[(get[:te_bar] || 0) % 4]
 
-  with_fx :echo, phase: 0.75, decay: 2, mix: 0.3 do
-    with_fx :lpf, cutoff: lead_cutoff do
-      current_bar.each do |n|
-        play n, release: 0.2, pulse_width: 0.3, amp: 0.6
-        play note(n)+7, release: 0.2, pulse_widdth: 0.3, amp: 0.6
-        play note(n)+12, release: 0.2, pulse_widdth: 0.3, amp: 0.6
-        sleep 0.5
+    current_bar.each do |n|
+      unless n == :r
+        m = note(n)
+        opts = { release: 0.2, pulse_width: 0.3, cutoff: lead_cutoff }
+        play m, amp: lead_amp, **opts
+        play m + 7, amp: lead_amp * 0.8, pan: -0.35, **opts
+        play m + 12, amp: lead_amp * 0.8, pan: 0.35, **opts
       end
+      sleep 0.5
     end
   end
 end
